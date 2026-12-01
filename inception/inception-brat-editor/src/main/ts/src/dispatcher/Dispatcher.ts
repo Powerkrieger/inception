@@ -50,6 +50,7 @@ export type Message =
     | 'acceptButtonClicked'
     | 'rejectButtonClicked'
     | 'rerender'
+    | 'setSentenceMinHeights'
     | 'svgWidth'
     | 'configurationUpdated'
     | 'newSourceData'

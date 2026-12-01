@@ -267,6 +267,14 @@ export class Visualizer {
     private arcHorizontalSpacing = 10; // min space boxes with connecting arc
     private rowSpacing = -5; // for some funny reason approx. -10 gives "tight" packing.
 
+    /**
+     * Minimum height per sentence number. Views shown side by side (e.g. the three-column
+     * curation layout) use this to give each sentence the same height in every view, so the
+     * sentences line up. Sentences that are naturally shorter get empty space below their last
+     * row.
+     */
+    private sentenceMinHeights: Record<number, number> = {};
+
     private sentNumMargin = 40;
     private smoothArcCurves = true; // whether to use curves (vs lines) in arcs
     private smoothArcSteepness = 0.5; // steepness of smooth curves (control point)
@@ -363,6 +371,7 @@ export class Visualizer {
             .on('collectionLoaded', this, this.collectionLoaded) //
             .on('renderData', this, this.renderData) //
             .on('rerender', this, this.rerender) //
+            .on('setSentenceMinHeights', this, this.setSentenceMinHeights) //
             .on('renderDataPatch', this, this.renderDataPatch) //
             .on('triggerRender', this, this.triggerRender) //
             .on('requestRenderData', this, this.requestRenderData) //
@@ -3557,19 +3566,49 @@ export class Visualizer {
         sentNumGroup: SVGTypeMapping<SVGGElement>,
         backgroundGroup: SVGTypeMapping<SVGGElement>
     ): number {
-        // position the rows
-        let y = Configuration.visual.margin.y;
-        let currentSent = 0;
+        // Measure the rows and the natural height of each sentence (all its rows, without any
+        // padding). The heights are published on the SVG so that views shown side by side can
+        // agree on a common height per sentence - see sentenceMinHeights.
+        const naturalHeights: Record<number, number> = {};
+        const lastRowOfSentence = new Map<number, Row>();
+        let sentence = 0;
         for (const row of rows) {
             // find the maximum fragment height
             row.updateFragmentHeight(docData.sizes.texts.height);
             row.updateRowBoxHeight(this.rowSpacing, this.rowPadding);
 
             if (row.sentence) {
+                sentence = row.sentence;
+            }
+
+            naturalHeights[sentence] =
+                (naturalHeights[sentence] || 0) +
+                row.boxHeight +
+                docData.sizes.texts.height +
+                Configuration.visual.margin.y;
+            lastRowOfSentence.set(sentence, row);
+        }
+        this.svg.attr('data-sentence-heights', JSON.stringify(naturalHeights));
+
+        // position the rows
+        let y = Configuration.visual.margin.y;
+        let currentSent = 0;
+        for (const row of rows) {
+            if (row.sentence) {
                 currentSent = row.sentence;
             }
 
-            this.renderRowBackground(docData, backgroundGroup, row, y, currentSent);
+            // Space requested below the last row of the sentence to reach its minimum height
+            const padding =
+                lastRowOfSentence.get(currentSent) === row
+                    ? Math.max(
+                          0,
+                          (this.sentenceMinHeights[currentSent] || 0) -
+                              naturalHeights[currentSent]
+                      )
+                    : 0;
+
+            this.renderRowBackground(docData, backgroundGroup, row, y, currentSent, padding);
 
             y += row.boxHeight;
             y += docData.sizes.texts.height;
@@ -3584,6 +3623,7 @@ export class Visualizer {
             fastTranslate(row, 0, rowY);
 
             y += Configuration.visual.margin.y;
+            y += padding;
         }
 
         y += Configuration.visual.margin.y;
@@ -3596,7 +3636,8 @@ export class Visualizer {
         backgroundGroup: SVGTypeMapping<SVGGElement>,
         row: Row,
         y: number,
-        currentSent: number
+        currentSent: number,
+        extraHeight = 0
     ) {
         let bgClass: string;
         if (Configuration.textBackgrounds === 'striped') {
@@ -3609,7 +3650,7 @@ export class Visualizer {
 
         const textSizes = docData.sizes.texts;
         this.svg
-            .rect(this.canvasWidth, row.boxHeight + textSizes.height + 1)
+            .rect(this.canvasWidth, row.boxHeight + textSizes.height + 1 + extraHeight)
             .move(0, y + textSizes.y + textSizes.height)
             .addClass(bgClass)
             .addTo(backgroundGroup);
@@ -3622,7 +3663,7 @@ export class Visualizer {
                     y + textSizes.y + textSizes.height
                 )
                 .width(this.sentNumMargin)
-                .height(row.boxHeight + textSizes.height + 1)
+                .height(row.boxHeight + textSizes.height + 1 + extraHeight)
                 .addClass('backgroundHighlight')
                 .addTo(backgroundGroup);
         }
@@ -4026,6 +4067,13 @@ export class Visualizer {
      */
     rerender() {
         this.renderDataReal(this.sourceData);
+    }
+
+    setSentenceMinHeights(heights: Record<number, number> | null) {
+        this.sentenceMinHeights = heights || {};
+        if (this.sourceData) {
+            this.rerender();
+        }
     }
 
     /**

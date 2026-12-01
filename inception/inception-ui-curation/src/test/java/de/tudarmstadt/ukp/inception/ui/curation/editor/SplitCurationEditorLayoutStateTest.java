@@ -20,9 +20,14 @@ package de.tudarmstadt.ukp.inception.ui.curation.editor;
 import static de.tudarmstadt.ukp.inception.ui.curation.editor.SplitCurationEditorLayoutState.EDITOR_SIZE_DEFAULT;
 import static de.tudarmstadt.ukp.inception.ui.curation.editor.SplitCurationEditorLayoutState.EDITOR_SIZE_MAX;
 import static de.tudarmstadt.ukp.inception.ui.curation.editor.SplitCurationEditorLayoutState.EDITOR_SIZE_MIN;
+import static de.tudarmstadt.ukp.inception.support.json.JSONUtil.fromJsonString;
+import static de.tudarmstadt.ukp.inception.support.json.JSONUtil.toJsonString;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import org.junit.jupiter.api.Test;
+
+import de.tudarmstadt.ukp.inception.curation.settings.CurationPageType;
+import de.tudarmstadt.ukp.inception.ui.curation.editor.SplitCurationEditorLayoutState.Layout;
 
 class SplitCurationEditorLayoutStateTest
 {
@@ -69,5 +74,54 @@ class SplitCurationEditorLayoutStateTest
         var sut = new SplitCurationEditorLayoutState();
         sut.setEditorSize(80.0);
         assertThat(sut.getEditorSize()).isEqualTo(80.0);
+    }
+
+    /**
+     * A curator who never chose a layout follows the project's curation page type - also when their
+     * stored preferences predate the layout setting (they only carry the editor size).
+     */
+    @Test
+    void thatTheLayoutFollowsTheProjectUntilChosen() throws Exception
+    {
+        assertThat(new SplitCurationEditorLayoutState().getLayout()).isNull();
+
+        var stored = fromJsonString(SplitCurationEditorLayoutState.class, "{\"editorSize\":60.0}");
+        assertThat(stored.getLayout()).isNull();
+        assertThat(stored.getEffectiveLayout(CurationPageType.THREE_COLUMNS))
+                .isEqualTo(Layout.COLUMNS);
+        assertThat(stored.getEffectiveLayout(CurationPageType.WEBANNO)).isEqualTo(Layout.STACKED);
+        assertThat(stored.getEffectiveLayout(null)).isEqualTo(Layout.STACKED);
+        assertThat(stored.getEditorSize()).isEqualTo(60.0);
+        assertThat(stored.getLeftAnnotator()).isNull();
+        assertThat(stored.getRightAnnotator()).isNull();
+    }
+
+    @Test
+    void thatAChosenStackedLayoutIsKept() throws Exception
+    {
+        var sut = new SplitCurationEditorLayoutState();
+        sut.setLayout(Layout.STACKED);
+
+        var restored = fromJsonString(SplitCurationEditorLayoutState.class, toJsonString(sut));
+
+        assertThat(restored.getLayout()).isEqualTo(Layout.STACKED);
+        // The curator's own choice wins over the project's page type
+        assertThat(restored.getEffectiveLayout(CurationPageType.THREE_COLUMNS))
+                .isEqualTo(Layout.STACKED);
+    }
+
+    @Test
+    void thatTheColumnLayoutAndItsAnnotatorsSurviveStorage() throws Exception
+    {
+        var sut = new SplitCurationEditorLayoutState();
+        sut.setLayout(Layout.COLUMNS);
+        sut.setLeftAnnotator("alice");
+        sut.setRightAnnotator("bob");
+
+        var restored = fromJsonString(SplitCurationEditorLayoutState.class, toJsonString(sut));
+
+        assertThat(restored.getLayout()).isEqualTo(Layout.COLUMNS);
+        assertThat(restored.getLeftAnnotator()).isEqualTo("alice");
+        assertThat(restored.getRightAnnotator()).isEqualTo("bob");
     }
 }

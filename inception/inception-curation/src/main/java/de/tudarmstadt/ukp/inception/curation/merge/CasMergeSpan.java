@@ -119,7 +119,7 @@ class CasMergeSpan
                     aContext.claim(aSourceFs, fingerprint, mergedSpan);
                 }
             }
-            catch (AnnotationException e) {
+            catch (AnnotationException | RuntimeException e) {
                 // If there was an error while setting the features, then we skip the entire
                 // annotation
                 adapter.delete(aDocument, aTargetDataOwner, aTargetCas, VID.of(mergedSpan));

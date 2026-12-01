@@ -24,5 +24,10 @@ public enum CurationPageType
     @JsonProperty("webanno")
     WEBANNO, //
     @JsonProperty("integrated")
-    INTEGRATED;
+    INTEGRATED, //
+    /**
+     * The split page laid out like a merge tool: annotator | curation | annotator.
+     */
+    @JsonProperty("three-columns")
+    THREE_COLUMNS;
 }

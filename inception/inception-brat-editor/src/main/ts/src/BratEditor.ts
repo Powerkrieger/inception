@@ -83,6 +83,10 @@ export class BratEditor implements AnnotationEditor {
         new AnnotatorUI(this.dispatcher, this.visualizer, ajax);
         this.dispatcher.post('init');
 
+        // Make the dispatcher reachable from page scripts, as the curation views do - e.g. for
+        // aligning the sentences of views shown side by side
+        (element as any).dispatcher = this.dispatcher;
+
         // Ensure that the visualizer is resized when the container element size changes, e.g. when
         // the sidebars are opened or closed.
         if (element.parentElement) {
