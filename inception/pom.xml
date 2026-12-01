@@ -45,7 +45,7 @@
     <dkpro.core.testCachePath>${session.executionRootDirectory}/inception/cache/dkpro-core-datasets</dkpro.core.testCachePath>
     <excludedTestCategories>slow</excludedTestCategories>
     <npm-install-command>install --frozen-lockfile</npm-install-command>
-    <bun.version>1.2.21</bun.version>
+    <bun.version>1.4.4</bun.version>
   </properties>
 
   <dependencyManagement>
@@ -156,6 +156,7 @@
   <modules>
     <!-- Build infrastructure modules -->
     <module>inception-build</module>
+    <module>inception-build-legal</module>
     <module>inception-boot-loader</module>
     <!-- Core -->
     <module>inception-support-bootstrap</module>
@@ -254,7 +255,6 @@
     <module>inception-ui-external-search</module>
     <!-- Knowledge base -->
     <module>inception-kb</module>
-    <module>inception-kb-lucene-sail</module>
     <module>inception-ui-kb</module>
     <module>inception-concept-linking</module>
     <!-- Editor extensions -->
@@ -451,7 +451,7 @@
       <plugin>
         <groupId>org.codehaus.mojo</groupId>
         <artifactId>buildnumber-maven-plugin</artifactId>
-        <version>3.3.0</version>
+        <version>3.4.0</version>
         <executions>
           <execution>
             <phase>validate</phase>
@@ -568,6 +568,10 @@
                     <exclude>org.slf4j:jcl-over-slf4j</exclude>
                     <!-- Liquibase >= 5 has an incompatible non-OSS license -->
                     <exclude>org.liquibase:liquibase-core:[5.0.0,)</exclude>
+                    <!-- Unmaintained lz4-java coordinates; use at.yawk.lz4:lz4-java -->
+                    <exclude>org.lz4:lz4-java</exclude>
+                    <exclude>org.lz4:lz4-pure-java</exclude>
+                    <exclude>net.jpountz.lz4:lz4</exclude>
                   </excludes>
                 </bannedDependencies>
               </rules>
@@ -586,7 +590,7 @@
         <plugin>
           <groupId>org.codehaus.mojo</groupId>
           <artifactId>build-helper-maven-plugin</artifactId>
-          <version>3.6.1</version>
+          <version>3.8.0</version>
         </plugin>
         <plugin>
           <groupId>org.apache.maven.plugins</groupId>
@@ -619,7 +623,7 @@
         <plugin>
           <groupId>org.codehaus.mojo</groupId>
           <artifactId>exec-maven-plugin</artifactId>
-          <version>3.6.3</version>
+          <version>3.7.0</version>
         </plugin>
         <plugin>
           <groupId>org.apache.maven.plugins</groupId>
@@ -648,7 +652,7 @@
         <plugin>
           <groupId>org.apache.maven.plugins</groupId>
           <artifactId>maven-surefire-plugin</artifactId>
-          <version>3.5.6</version>
+          <version>3.6.1</version>
           <configuration>
             <systemPropertyVariables>
               <dkpro.core.testCachePath>${dkpro.core.testCachePath}</dkpro.core.testCachePath>
@@ -671,72 +675,13 @@
         <plugin>
           <groupId>io.fabric8</groupId>
           <artifactId>docker-maven-plugin</artifactId>
-          <version>0.48.1</version>
+          <version>0.49.0</version>
         </plugin>
       </plugins>
     </pluginManagement>
   </build>
 
   <profiles>
-    <profile>
-      <id>m2e</id>
-      <activation>
-        <property>
-          <name>m2e.version</name>
-        </property>
-      </activation>
-      <build>
-        <pluginManagement>
-          <plugins>
-            <plugin>
-              <groupId>org.eclipse.m2e</groupId>
-              <artifactId>lifecycle-mapping</artifactId>
-              <version>1.0.0</version>
-              <configuration>
-                <lifecycleMappingMetadata>
-                  <pluginExecutions>
-                    <pluginExecution>
-                      <!-- Activate groovy plugin in Eclipse -->
-                      <pluginExecutionFilter>
-                        <groupId>org.codehaus.gmaven</groupId>
-                        <artifactId>groovy-maven-plugin</artifactId>
-                        <versionRange>[2.1,)</versionRange>
-                        <goals>
-                          <goal>execute</goal>
-                        </goals>
-                      </pluginExecutionFilter>
-                      <action combine.self="override">
-                        <execute>
-                          <runOnConfiguration>true</runOnConfiguration>
-                          <runOnIncremental>true</runOnIncremental>
-                        </execute>
-                      </action>
-                    </pluginExecution>
-                    <pluginExecution>
-                      <!-- Activate buildnumber plugin in Eclipse -->
-                      <pluginExecutionFilter>
-                        <groupId>org.codehaus.mojo</groupId>
-                        <artifactId>buildnumber-maven-plugin</artifactId>
-                        <versionRange>[0,)</versionRange>
-                        <goals>
-                          <goal>create</goal>
-                        </goals>
-                      </pluginExecutionFilter>
-                      <action combine.self="override">
-                        <execute>
-                          <runOnConfiguration>true</runOnConfiguration>
-                          <runOnIncremental>true</runOnIncremental>
-                        </execute>
-                      </action>
-                    </pluginExecution>
-                  </pluginExecutions>
-                </lifecycleMappingMetadata>
-              </configuration>
-            </plugin>
-          </plugins>
-        </pluginManagement>
-      </build>
-    </profile>
     <profile>
       <id>rat-check</id>
       <activation>
@@ -981,6 +926,11 @@
         <ts-link-dependency-phase>generate-sources</ts-link-dependency-phase>
         <ts-link-phase>package</ts-link-phase>
         <ts-pack-phase>package</ts-pack-phase>
+        <!--
+          ESLint and Prettier only report for now, until the findings that piled up while they did
+          not run are cleared. Set to false to make them fail the build.
+        -->
+        <ts-lint-failure-ignore>true</ts-lint-failure-ignore>
       </properties>
       <build>
         <plugins>
@@ -1084,19 +1034,22 @@
                 </configuration>
               </execution>
               <execution>
+                <!--
+                  Lists the npm packages the module ships, with their licenses, for the About page
+                  and the legal documentation of the distributions. It reads what the build wrote
+                  to target/js (its sourcemaps), so it runs after the module's own "bun build"
+                  execution, which is bound to ${ts-build-phase}, and writes straight into the
+                  classes folder.
+                -->
                 <id>bun generate license report</id>
                 <goals>
                   <goal>bun</goal>
                 </goals>
-                <phase>${ts-build-phase}</phase>
+                <phase>process-classes</phase>
                 <configuration>
-                  <environmentVariables>
-                    <DEBUG>license-report*</DEBUG>
-                  </environmentVariables>
-                  <arguments>x license-checker --production --out
-                    ${project.build.directory}/js/META-INF/NPM-DEPENDENCIES.json --json --customPath
-                    ../../../../inception-build/src/main/resources/inception/licenseCheckerCustomFormat.json
-                    --excludePrivatePackages</arguments>
+                  <arguments>../../../../inception-build/src/main/resources/inception/npm-dependencies.mjs
+                    ${project.build.outputDirectory}/META-INF/NPM-DEPENDENCIES.json
+                    ${project.build.directory}/js</arguments>
                 </configuration>
               </execution>
               <execution>
@@ -1107,6 +1060,32 @@
                 <phase>${ts-pack-phase}</phase>
                 <configuration>
                   <arguments>pm pack --destination=../../../target</arguments>
+                </configuration>
+              </execution>
+              <!--
+                The checks are bound to the test phase because testFailureIgnore only takes effect
+                there. As a consequence, -DskipTests also skips them.
+              -->
+              <execution>
+                <id>bun lint</id>
+                <goals>
+                  <goal>bun</goal>
+                </goals>
+                <phase>test</phase>
+                <configuration>
+                  <testFailureIgnore>${ts-lint-failure-ignore}</testFailureIgnore>
+                  <arguments>run lint</arguments>
+                </configuration>
+              </execution>
+              <execution>
+                <id>bun format check</id>
+                <goals>
+                  <goal>bun</goal>
+                </goals>
+                <phase>test</phase>
+                <configuration>
+                  <testFailureIgnore>${ts-lint-failure-ignore}</testFailureIgnore>
+                  <arguments>run format:check</arguments>
                 </configuration>
               </execution>
             </executions>
@@ -1163,6 +1142,73 @@
                   <inputExclude>**/mocha-test-report.xml</inputExclude>
                   <inputExclude>**/vite.config.js.timestamp*</inputExclude>
                 </inputExcludes>
+              </configuration>
+            </plugin>
+          </plugins>
+        </pluginManagement>
+      </build>
+    </profile>
+    <profile>
+      <!--
+        Must stay the last profile: when several active profiles set the same property, the one
+        declared last wins, and ts-test-phase is also set by the typescript-module profile.
+      -->
+      <id>m2e</id>
+      <activation>
+        <property>
+          <name>m2e.version</name>
+        </property>
+      </activation>
+      <properties>
+        <!-- Disable tests during m2e runs in Eclipse -->
+        <ts-test-phase>none</ts-test-phase>
+      </properties>
+      <build>
+        <pluginManagement>
+          <plugins>
+            <plugin>
+              <groupId>org.eclipse.m2e</groupId>
+              <artifactId>lifecycle-mapping</artifactId>
+              <version>1.0.0</version>
+              <configuration>
+                <lifecycleMappingMetadata>
+                  <pluginExecutions>
+                    <pluginExecution>
+                      <!-- Activate groovy plugin in Eclipse -->
+                      <pluginExecutionFilter>
+                        <groupId>org.codehaus.gmaven</groupId>
+                        <artifactId>groovy-maven-plugin</artifactId>
+                        <versionRange>[2.1,)</versionRange>
+                        <goals>
+                          <goal>execute</goal>
+                        </goals>
+                      </pluginExecutionFilter>
+                      <action combine.self="override">
+                        <execute>
+                          <runOnConfiguration>true</runOnConfiguration>
+                          <runOnIncremental>true</runOnIncremental>
+                        </execute>
+                      </action>
+                    </pluginExecution>
+                    <pluginExecution>
+                      <!-- Activate buildnumber plugin in Eclipse -->
+                      <pluginExecutionFilter>
+                        <groupId>org.codehaus.mojo</groupId>
+                        <artifactId>buildnumber-maven-plugin</artifactId>
+                        <versionRange>[0,)</versionRange>
+                        <goals>
+                          <goal>create</goal>
+                        </goals>
+                      </pluginExecutionFilter>
+                      <action combine.self="override">
+                        <execute>
+                          <runOnConfiguration>true</runOnConfiguration>
+                          <runOnIncremental>true</runOnIncremental>
+                        </execute>
+                      </action>
+                    </pluginExecution>
+                  </pluginExecutions>
+                </lifecycleMappingMetadata>
               </configuration>
             </plugin>
           </plugins>

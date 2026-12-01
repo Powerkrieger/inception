@@ -18,14 +18,21 @@
 :imagesdir: user-guide/
 :doctype: book
 
-= {product-name} User Guide
-The {product-name} Team
+= {product-formal-name} User Guide
+Contributors to {product-formal-name}
+
+include::common/legal-notice.adoc[]
 
 = Getting Started
 
 include::{include-dir}intro-introduction.adoc[leveloffset=+1]
 
 include::{include-dir}intro-installation.adoc[leveloffset=+1]
+
+[[sect_browser_requirements]]
+== Browser Requirements
+
+include::common/browserrequirements.adoc[]
 
 include::{include-dir}intro-first-login.adoc[leveloffset=+1]
 
@@ -63,6 +70,8 @@ include::{include-dir}other_editors.adoc[leveloffset=+1]
 include::{include-dir}annotation_open.adoc[leveloffset=+2]
 
 include::{include-dir}annotation_navigation.adoc[leveloffset=+2]
+
+include::{include-dir}annotation_split-view.adoc[leveloffset=+2]
 
 include::{include-dir}annotation_create-annotations.adoc[leveloffset=+2]
 
