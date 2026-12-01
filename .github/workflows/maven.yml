@@ -27,7 +27,7 @@ jobs:
 
     steps:
     - name: Harden Runner
-      uses: step-security/harden-runner@fa2e9d605c4eeb9fcad4c99c224cee0c6c7f3594 # v2.16.0
+      uses: step-security/harden-runner@v2.23.0
       with:
         # egress-policy: audit
         egress-policy: block
@@ -35,11 +35,13 @@ jobs:
         disable-sudo: false
         allowed-endpoints: >
           *.data.mcr.microsoft.com:443
+          api.adoptium.net:443
           api.clearlydefined.io:443
           api.github.com:443
           archive.ics.uci.edu:80
           auth.docker.io:443
           build.shibboleth.net:443
+          cdn.playwright.dev:443
           cdn01.quay.io:443
           docker-images-prod.s3.amazonaws.com:443
           docker-images-prod.s3.dualstack.us-east-1.amazonaws.com:443
@@ -48,8 +50,11 @@ jobs:
           objects.githubusercontent.com:443
           raw.githubusercontent.com:443
           release-assets.githubusercontent.com:443
+          hosted-compute-request-orchestrator-gccus02-01.githubapp.com:443
           hosted-compute-request-orchestrator-prod-eus-01.githubapp.com:443
+          hosted-compute-request-orchestrator-prod-eus-02.githubapp.com:443
           hosted-compute-request-orchestrator-prod-iad-01.githubapp.com:443
+          hosted-compute-watchdog-gccus02-01.githubapp.com:443
           hosted-compute-watchdog-prod-eus-01.githubapp.com:443
           hosted-compute-watchdog-prod-eus-02.githubapp.com:443
           hosted-compute-watchdog-prod-iad-01.githubapp.com:443
@@ -58,6 +63,7 @@ jobs:
           mcr.microsoft.com:443
           nodejs.org:443
           oss.sonatype.org:443
+          playwright.download.prss.microsoft.com:443
           production.cloudflare.docker.com:443
           production.cloudfront.docker.com:443
           quay.io:443
@@ -68,6 +74,7 @@ jobs:
           repository.apache.org:443
           repo.spring.io:443
           repo1.maven.org:443
+          storage.googleapis.com:443
           www.eclipse.org:443
           www.ims.uni-stuttgart.de:443
           zoidberg.ukp.informatik.tu-darmstadt.de:443
@@ -113,25 +120,48 @@ jobs:
         echo "::endgroup::"
 
     - name: Checkout repository
-      uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+      uses: actions/checkout@v7.0.1
 
     - name: Set up JDK ${{ matrix.jdk }}
-      uses: actions/setup-java@be666c2fcd27ec809703dec50e508c2fdc7f6654 # v5.2.0
+      uses: actions/setup-java@v6.3.0
       with:
         java-version: ${{ matrix.jdk }}
         distribution: 'temurin'
-        cache: maven
+        check-latest: true
         server-id: ukp-oss-snapshots
-        server-username: MAVEN_USERNAME
-        server-password: MAVEN_PASSWORD
+        server-username-env-var: MAVEN_USERNAME
+        server-password-env-var: MAVEN_PASSWORD
 
     - name: Set up Maven
-      uses: stCarolas/setup-maven@12eb41b233df95d49b0c11fc1b5bc8312e5d4ce0 # v5.1
+      uses: stCarolas/setup-maven@v5.1
       with:
-        maven-version: 3.9.14
+        maven-version: 3.10.2
+
+    # The cache of setup-java (`cache: maven`) is keyed on the POM hashes without a fallback, so
+    # every POM change started from an empty local repository and depended on every remote
+    # repository - including the less reliable ones like build.shibboleth.net - being up.
+    # Instead, fall back to the newest cache of the same ISO week. A new week starts cold, which
+    # keeps unused artifact versions from piling up and still regularly proves that the build
+    # resolves from scratch (e.g. that the Harden Runner allowlist is complete).
+    - name: Determine Maven cache week
+      id: maven-cache-week
+      shell: bash
+      run: echo "week=$(date -u +%G-W%V)" >> "$GITHUB_OUTPUT"
+
+    - name: Cache Maven repository
+      uses: actions/cache@v6.1.0
+      with:
+        # Our own artifacts are excluded so that a stale SNAPSHOT cannot stand in for a module
+        # the reactor did not build
+        path: |
+          ~/.m2/repository
+          !~/.m2/repository/de/tudarmstadt/ukp/inception
+        key: maven-${{ runner.os }}-${{ runner.arch }}-${{ steps.maven-cache-week.outputs.week }}-${{ hashFiles('**/pom.xml') }}
+        restore-keys: |
+          maven-${{ runner.os }}-${{ runner.arch }}-${{ steps.maven-cache-week.outputs.week }}-
 
 #    - name: Cache Docker layers
-#      uses: actions/cache@668228422ae6a00e4ad889ee87cd7109ec5666a7 #v5.0.4
+#      uses: actions/cache@v6.1.0
 #      with:
 #        path: /var/lib/docker
 #        key: docker-cache-${{ runner.os }}-${{ github.sha }}
@@ -139,7 +169,7 @@ jobs:
 #          docker-cache-${{ runner.os }}-
 
     - name: Cache DKPro Core Dataset Cache
-      uses: actions/cache@668228422ae6a00e4ad889ee87cd7109ec5666a7 #v5.0.4
+      uses: actions/cache@v6.1.0
       with:
         path: inception/cache
         key: dkpro-dataset-cache-${{ runner.os }}-${{ github.sha }}
@@ -147,12 +177,12 @@ jobs:
           dkpro-dataset-cache-${{ runner.os }}-
 
     - name: Cache Node.js
-      uses: actions/cache@668228422ae6a00e4ad889ee87cd7109ec5666a7 #v5.0.4
+      uses: actions/cache@v6.1.0
       with:
         path: inception/nodejs
-        key: nodejs-cache-${{ runner.os }}-${{ github.sha }}
+        key: nodejs-cache-${{ runner.os }}-${{ runner.arch }}-${{ github.sha }}
         restore-keys: |
-          nodejs-cache-${{ runner.os }}-
+          nodejs-cache-${{ runner.os }}-${{ runner.arch }}-
 
     - name: Build with Maven
       if: "!(matrix.os == 'ubuntu-24.04-arm' && github.event_name == 'push')"
@@ -175,7 +205,7 @@ jobs:
 
     - name: Capture dependency license report
       if: matrix.os == 'ubuntu-latest'
-      uses: actions/upload-artifact@bbbca2ddaa5d8feaa63e36b76fdaad77386f024f # v7.0.0
+      uses: actions/upload-artifact@v7.0.2
       with:
         name: dash-license-report
         path: target/dash/summary
@@ -198,7 +228,7 @@ jobs:
         echo "::endgroup::"
 
     - name: Publish Test Report
-      uses: mikepenz/action-junit-report@49b2ca06f62aa7ef83ae6769a2179271e160d8e4 # v6.3.1
+      uses: mikepenz/action-junit-report@v6.7.1
       if: success() || failure() # always run even if the previous step fails
       with:
         check_name: |
@@ -210,21 +240,21 @@ jobs:
 
     - name: Capture build artifacts
       if: matrix.os == 'ubuntu-24.04-arm'
-      uses: actions/upload-artifact@bbbca2ddaa5d8feaa63e36b76fdaad77386f024f # v7.0.0
+      uses: actions/upload-artifact@v7.0.2
       with:
         name: build-artifacts
-        path: inception/inception-app-webapp/target/inception-app-webapp-*-standalone.jar
+        path: inception/inception-app-webapp/target/eclipse-inception-incubation-*-standalone.jar
 
     - name: Capture RAT reports
       if: failure()
-      uses: actions/upload-artifact@bbbca2ddaa5d8feaa63e36b76fdaad77386f024f # v7.0.0
+      uses: actions/upload-artifact@v7.0.2
       with:
         name: rat-reports-${{ matrix.os }}
         path: '**/target/rat.txt'
         if-no-files-found: ignore
 
     - name: Capture build timeline
-      uses: actions/upload-artifact@bbbca2ddaa5d8feaa63e36b76fdaad77386f024f # v7.0.0
+      uses: actions/upload-artifact@v7.0.2
       with:
         name: build-artifacts-${{ matrix.os }}
         path: target/timeline/timeline.html

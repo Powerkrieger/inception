@@ -15,11 +15,20 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-export {
+export type {
     AnnotationEditor,
-    type ViewportSyncPeer,
-    type ViewportScrollPosition,
-    type ViewportScrollTarget,
+    DiffDisplay,
+    DiffKind,
+    DiffMark,
+    DiffSection,
+    DiffSource,
+    DiffSpan,
+    ExternalSyncRegion,
+    ViewportGeometry,
+    ViewportSyncPeer,
+    ViewportScrollPosition,
+    ViewportScrollTarget,
+    SectionTop,
 } from './AnnotationEditor';
-export { AnnotationEditorFactory } from './AnnotationEditorFactory';
-export { AnnotationEditorProperties } from './AnnotationEditorProperties';
+export type { AnnotationEditorFactory } from './AnnotationEditorFactory';
+export type { AnnotationEditorProperties } from './AnnotationEditorProperties';

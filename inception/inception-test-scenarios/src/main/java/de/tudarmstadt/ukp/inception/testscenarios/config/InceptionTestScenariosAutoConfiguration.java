@@ -34,16 +34,19 @@ import de.tudarmstadt.ukp.inception.project.initializers.doclabeling.config.Ince
 import de.tudarmstadt.ukp.inception.schema.api.AnnotationSchemaService;
 import de.tudarmstadt.ukp.inception.testscenarios.accounts.ScenarioAccountService;
 import de.tudarmstadt.ukp.inception.testscenarios.curation.CurationAnonymousScenarioInitializer;
+import de.tudarmstadt.ukp.inception.testscenarios.curation.CurationDocumentMetadataOutsideTagsetScenarioInitializer;
 import de.tudarmstadt.ukp.inception.testscenarios.curation.CurationDocumentMetadataScenarioInitializer;
 import de.tudarmstadt.ukp.inception.testscenarios.curation.CurationMixedEditabilityScenarioInitializer;
 import de.tudarmstadt.ukp.inception.testscenarios.curation.CurationScenarioInitializer;
 import de.tudarmstadt.ukp.inception.testscenarios.curation.CurationSentenceLayerScenarioInitializer;
+import de.tudarmstadt.ukp.inception.testscenarios.diffmode.DiffModeScenarioInitializer;
 import de.tudarmstadt.ukp.inception.testscenarios.editorplacement.EditorPlacementScenarioInitializer;
 import de.tudarmstadt.ukp.inception.testscenarios.recommender.RecommenderScenarioInitializer;
 import de.tudarmstadt.ukp.inception.testscenarios.searchbulk.SearchBulkScenarioInitializer;
 import de.tudarmstadt.ukp.inception.testscenarios.scrollsync.ScrollSyncScenarioInitializer;
 import de.tudarmstadt.ukp.inception.testscenarios.splitview.SplitViewScenarioInitializer;
 import de.tudarmstadt.ukp.inception.testscenarios.urlfragment.UrlFragmentScenarioInitializer;
+import de.tudarmstadt.ukp.inception.testscenarios.userguide.UserGuideScenarioInitializer;
 import de.tudarmstadt.ukp.inception.testscenarios.workload.DynamicWorkloadScenarioInitializer;
 import de.tudarmstadt.ukp.inception.testscenarios.workload.MatrixWorkloadScenarioInitializer;
 import de.tudarmstadt.ukp.inception.workload.model.WorkloadManagementService;
@@ -112,6 +115,17 @@ public class InceptionTestScenariosAutoConfiguration
     {
         return new CurationDocumentMetadataScenarioInitializer(aDocumentService, aProjectService,
                 aUserService, aScenarioAccountService);
+    }
+
+    // The document label layer only exists if document metadata support is enabled
+    @ConditionalOnBean(BasicDocumentLabelLayerInitializer.class)
+    @Bean
+    public CurationDocumentMetadataOutsideTagsetScenarioInitializer curationDocumentMetadataOutsideTagsetScenarioInitializer(
+            DocumentService aDocumentService, ProjectService aProjectService, UserDao aUserService,
+            ScenarioAccountService aScenarioAccountService)
+    {
+        return new CurationDocumentMetadataOutsideTagsetScenarioInitializer(aDocumentService,
+                aProjectService, aUserService, aScenarioAccountService);
     }
 
     @Bean
@@ -184,6 +198,20 @@ public class InceptionTestScenariosAutoConfiguration
     {
         return new MatrixWorkloadScenarioInitializer(aDocumentService, aProjectService,
                 aUserService, aScenarioAccountService, aWorkloadManagementService);
+    }
+
+    @Bean
+    public DiffModeScenarioInitializer diffModeScenarioInitializer(DocumentService aDocumentService,
+            ProjectService aProjectService, UserDao aUserService)
+    {
+        return new DiffModeScenarioInitializer(aDocumentService, aProjectService, aUserService);
+    }
+
+    @Bean
+    public UserGuideScenarioInitializer userGuideScenarioInitializer(
+            DocumentService aDocumentService, ProjectService aProjectService, UserDao aUserService)
+    {
+        return new UserGuideScenarioInitializer(aDocumentService, aProjectService, aUserService);
     }
 
     @Bean
