@@ -3,24 +3,21 @@
   "version": "${semver}",
   "author": "INCEpTION Team",
   "license": "Apache-2.0",
-  "homepage": "https://github.com/inception-project/inception#readme",
+  "private": true,
+  "homepage": "https://github.com/eclipse-inception/inception#readme",
   "scripts": {
     "build": "node build.mjs",
     "test": "exit 0",
+    "lint": "eslint .",
     "format": "prettier --write \"**/*.{js,ts,json,css,scss,md,html}\"",
     "format:check": "prettier --check \"**/*.{js,ts,json,css,scss,md,html}\""
   },
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/inception-project/inception.git"
+    "url": "git+https://github.com/eclipse-inception/inception.git"
   },
   "bugs": {
-    "url": "https://github.com/inception-project/issues"
-  },
-  "overrides": {
-    "minimatch": "${minimatch.version}",
-    "immutable": "${immutable.version}",
-    "undici": "${undici.version}"
+    "url": "https://github.com/eclipse-inception/inception/issues"
   },
   "dependencies": {
     "@inception-project/inception-js-api": "file:../../../../inception-js-api/src/main/ts",
@@ -29,27 +26,20 @@
     "bootstrap": "${bootstrap.version}"
   },
   "devDependencies": {
-    "license-checker": "${license-checker.version}",
     "esbuild": "${esbuild.version}",
     "esbuild-svelte": "${esbuild-svelte.version}",
     "esbuild-sass-plugin": "${esbuild-sass-plugin.version}",
     "eslint": "${eslint.version}",
-    "eslint-plugin-import-x": "${eslint-plugin-import-x.version}",
-    "eslint-plugin-n": "${eslint-plugin-n.version}",
-    "eslint-plugin-promise": "${eslint-plugin-promise.version}",
     "neostandard": "${neostandard.version}",
     "eslint-plugin-svelte": "${eslint-plugin-svelte.version}",
     "prettier": "${prettier.version}",
     "prettier-plugin-svelte": "${prettier-plugin-svelte.version}",
-    "eslint-config-prettier": "${eslint-config-prettier.version}",
     "fs-extra": "${fs-extra.version}",
     "sass": "${sass.version}",
     "svelte": "${svelte.version}",
     "svelte-preprocess": "${svelte-preprocess.version}",
     "temp-write": "${temp-write.version}",
     "typescript": "${typescript.version}",
-    "@typescript-eslint/eslint-plugin": "${typescript-eslint-eslint-plugin.version}",
-    "@typescript-eslint/parser": "${typescript-eslint-parser.version}",
     "@types/events": "${types-events.version}",
     "@testing-library/svelte": "${testing-library-svelte.version}",
     "uuid": "${uuid.version}",
