@@ -5,49 +5,33 @@
   "author": "hshindo, yoheiMune, INCEpTION Team",
   "license": "(MIT AND Apache-2.0)",
   "private": true,
-  "homepage": "https://github.com/inception-project/inception#readme",
+  "homepage": "https://github.com/eclipse-inception/inception#readme",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/inception-project/inception.git"
+    "url": "git+https://github.com/eclipse-inception/inception.git"
   },
   "bugs": {
-    "url": "https://github.com/inception-project/issues"
+    "url": "https://github.com/eclipse-inception/inception/issues"
   },
   "scripts": {
     "build": "node build.mjs",
     "test": "vitest run --reporter=junit --outputFile=\"../../../target/surefire-reports/vitest-test-report.xml\"",
+    "lint": "eslint .",
     "format": "prettier --write \"**/*.{js,ts,svelte,css,scss,json}\"",
     "format:check": "prettier --check \"**/*.{js,ts,svelte,css,scss,json}\""
-  },
-  "overrides": {
-    "minimatch": "${minimatch.version}",
-    "immutable": "${immutable.version}",
-    "undici": "${undici.version}"
   },
   "dependencies": {
     "@inception-project/inception-js-api": "file:../../../../inception-js-api/src/main/ts",
     "events": "${events.version}",
-    "urijs": "${urijs.version}",
     "pdfjs-dist": "${pdfjs.version}",
     "bootstrap": "${bootstrap.version}"
   },
-  "optionalDependencies": {
-      "@rollup/rollup-win32-x64-msvc": "${rollup.version}",
-      "@rollup/rollup-linux-x64-gnu": "${rollup.version}",
-      "@rollup/rollup-darwin-x64": "${rollup.version}",
-      "@rollup/rollup-darwin-arm64": "${rollup.version}"
-  },
   "devDependencies": {
-    "license-checker": "${license-checker.version}",
     "esbuild": "${esbuild.version}",
     "esbuild-svelte": "${esbuild-svelte.version}",
     "esbuild-sass-plugin": "${esbuild-sass-plugin.version}",
     "eslint": "${eslint.version}",
     "neostandard": "${neostandard.version}",
-    "eslint-config-prettier": "${eslint-config-prettier.version}",
-    "eslint-plugin-import-x": "${eslint-plugin-import-x.version}",
-    "eslint-plugin-n": "${eslint-plugin-n.version}",
-    "eslint-plugin-promise": "${eslint-plugin-promise.version}",
     "eslint-plugin-svelte": "${eslint-plugin-svelte.version}",
     "fs-extra": "${fs-extra.version}",
     "jsdom": "${jsdom.version}",
@@ -61,11 +45,8 @@
     "temp-write": "${temp-write.version}",
     "@testing-library/svelte": "${testing-library-svelte.version}",
     "typescript": "${typescript.version}",
-    "@typescript-eslint/eslint-plugin": "${typescript-eslint-eslint-plugin.version}",
-    "@typescript-eslint/parser": "${typescript-eslint-parser.version}",
     "@types/events": "${types-events.version}",
     "@types/jquery": "${types-jquery.version}",
-    "@types/urijs": "${types-urijs.version}",
     "uuid": "${uuid.version}",
     "vite": "${vite.version}",
     "vitest": "${vitest.version}",
