@@ -28,9 +28,12 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.function.BiConsumer;
 
+import org.apache.wicket.AttributeModifier;
 import org.apache.wicket.ajax.AjaxRequestTarget;
 import org.apache.wicket.event.IEvent;
 import org.apache.wicket.markup.head.IHeaderResponse;
+import org.apache.wicket.markup.head.JavaScriptHeaderItem;
+import org.apache.wicket.markup.head.OnDomReadyHeaderItem;
 import org.apache.wicket.markup.html.form.ChoiceRenderer;
 import org.apache.wicket.markup.html.form.DropDownChoice;
 import org.apache.wicket.markup.html.panel.Fragment;
@@ -119,6 +122,9 @@ public class SplitCurationEditor
         splitter = new Fragment(MID_SPLITTER,
                 layout == Layout.COLUMNS ? FRAGMENT_COLUMNS : FRAGMENT_STACKED, this);
         splitter.setOutputMarkupId(true);
+        if (layout == Layout.COLUMNS) {
+            splitter.add(AttributeModifier.append("class", "i7n-curation-columns"));
+        }
         add(splitter);
 
         innerEditor = createInnerEditor(MID_EDITOR);
@@ -330,6 +336,19 @@ public class SplitCurationEditor
         factory.initState(state);
 
         return editor;
+    }
+
+    @Override
+    public void renderHead(IHeaderResponse aResponse)
+    {
+        super.renderHead(aResponse);
+
+        if (layout == Layout.COLUMNS) {
+            aResponse.render(JavaScriptHeaderItem
+                    .forReference(SplitCurationColumnsJavaScriptReference.get()));
+            aResponse.render(OnDomReadyHeaderItem
+                    .forScript("SplitCurationColumns.init('" + splitter.getMarkupId() + "');"));
+        }
     }
 
     @Override

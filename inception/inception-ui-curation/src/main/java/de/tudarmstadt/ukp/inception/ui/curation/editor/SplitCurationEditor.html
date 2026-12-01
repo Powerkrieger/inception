@@ -21,6 +21,9 @@
   <style>
     /* Three-column layout: each annotator column is a header with the annotator selector above a
        scrolling area with that annotator's pane. */
+    /* Without size containment the splitter, a row of panes, grows to the height of the tallest
+       pane's content - every flex ancestor has min-height:auto - and nothing scrolls inside. */
+    .i7n-curation-columns { contain: size; }
     .i7n-curation-column { height: 100%; display: flex; flex-direction: column; min-width: 0; }
     .i7n-curation-column-header { flex: 0 0 auto; padding: 4px 6px; border-bottom: 1px solid var(--bs-border-color); }
     .i7n-curation-column-body { flex: 1 1 auto; overflow: auto; min-height: 0; }
