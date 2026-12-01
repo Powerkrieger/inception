@@ -153,6 +153,42 @@ var SplitCurationColumns = (function () {
       });
     }, true);
 
+    // The curator's editor shows the whole page of sentences in far less height than the
+    // annotators' views, so it can hardly scroll and rarely drives the sync. Clicking into it
+    // brings the clicked sentence to the top of both annotator columns instead.
+    splitter.addEventListener('click', function (evt) {
+      var cols = columns(splitter);
+      if (!cols.middle || !cols.middle.contains(evt.target)) {
+        return;
+      }
+
+      var scroller = scrollerIn(cols.middle);
+      var clickY = evt.clientY - scroller.getBoundingClientRect().top;
+      var m = sentenceMarkers(scroller);
+      var hit = null;
+      for (var i = 0; i < m.length; i++) {
+        // A sentence's marker sits on its first line - the click belongs to the last marker
+        // above it (with a little slack for clicks on the first line itself).
+        if (m[i].y <= clickY + 4) {
+          hit = m[i];
+        }
+      }
+      if (!hit) {
+        return;
+      }
+
+      [cols.left, cols.right].forEach(function (pane) {
+        var target = scrollerIn(pane);
+        var top = target ? scrollToAnchor(target, { n: hit.n, f: 0 }) : null;
+        if (top !== null) {
+          // Leave the line above the marker visible - arcs start above the text
+          top = Math.max(0, top - 24);
+          expected.set(target, top);
+          target.scrollTop = top;
+        }
+      });
+    }, true);
+
     // The annotators' views are laid out for the width they had when they were rendered - redraw
     // them when their column changes width (initial layout, dragging a splitter bar).
     if (window.ResizeObserver) {
