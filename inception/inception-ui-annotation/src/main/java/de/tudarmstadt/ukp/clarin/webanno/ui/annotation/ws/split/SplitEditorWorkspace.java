@@ -48,11 +48,13 @@ import de.tudarmstadt.ukp.clarin.webanno.model.Project;
 import de.tudarmstadt.ukp.clarin.webanno.model.SourceDocument;
 import de.tudarmstadt.ukp.clarin.webanno.ui.annotation.AnnotationPageBase2;
 import de.tudarmstadt.ukp.clarin.webanno.ui.annotation.editor.DocumentEditorPanel;
+import de.tudarmstadt.ukp.clarin.webanno.ui.annotation.editor.PausableSwitch;
 import de.tudarmstadt.ukp.clarin.webanno.ui.annotation.editor.ViewportSyncLink;
 import de.tudarmstadt.ukp.clarin.webanno.ui.annotation.editor.ViewportSyncLink.Obstacle;
 import de.tudarmstadt.ukp.clarin.webanno.ui.annotation.url.EditorUrlParameterStrategy;
 import de.tudarmstadt.ukp.clarin.webanno.ui.annotation.ws.DocumentEditorWorkspace_ImplBase;
 import de.tudarmstadt.ukp.clarin.webanno.ui.annotation.ws.EditorRequest;
+import de.tudarmstadt.ukp.inception.editor.AnnotationEditorRegistry;
 import de.tudarmstadt.ukp.inception.rendering.editorstate.AnnotationException;
 import de.tudarmstadt.ukp.inception.rendering.editorstate.DocumentEditor;
 import de.tudarmstadt.ukp.inception.rendering.editorstate.DocumentEditorManager;
@@ -78,8 +80,10 @@ public class SplitEditorWorkspace
 
     private static final String MID_EDITOR_PANELS = "editorPanels";
     private static final String MID_EDITOR_PANEL_CONTAINER = "editorPanelContainer";
+    private static final String MID_DIFF_STRIP = "diffStrip";
 
     private @SpringBean WorkloadManagementService workloadManagementService;
+    private @SpringBean AnnotationEditorRegistry editorRegistry;
 
     private final int maxEditors;
     private final LoadableDetachableModel<Boolean> isDocumentRandomAccessAllowed = //
@@ -89,18 +93,20 @@ public class SplitEditorWorkspace
 
     private final WebMarkupContainer editorPanelContainer;
     private final RepeatingView editorPanels;
+    private final DiffAlignmentStrip diffStrip;
 
     private DocumentEditor activeEditor;
 
     private final ViewportSyncLink scrollSyncLink = new ViewportSyncLink(() -> getScrollSyncPane(0),
             () -> getScrollSyncPane(1));
 
-    /**
-     * Whether the user wants the two panes to scroll together. Starts off and is not saved: whether
-     * it makes sense depends on what the two panes happen to show. Kept when a pane changes
-     * document - sync then only pauses while the new pair cannot be synchronized.
-     */
-    private boolean scrollSyncEnabled = false;
+    /** Whether the user wants the two panes to scroll together. */
+    private final PausableSwitch<Obstacle> scrollSync = new PausableSwitch<>(
+            () -> scrollSyncLink.getObstacle());
+
+    /** Whether the user wants the two panes compared, and whether they can be. */
+    private final DiffModeSwitch diffMode = new DiffModeSwitch(() -> getScrollSyncPane(0),
+            () -> getScrollSyncPane(1), id -> editorRegistry.getEditorFactory(id), scrollSync);
 
     /**
      * @param aUrlParameterStrategy
@@ -139,6 +145,11 @@ public class SplitEditorWorkspace
         editorPanelContainer.setOutputMarkupId(true);
         editorPanelContainer.add(editorPanels);
         add(editorPanelContainer);
+
+        diffStrip = new DiffAlignmentStrip(MID_DIFF_STRIP, () -> getViewportSyncClientId(0),
+                () -> getViewportSyncClientId(1));
+        diffStrip.add(visibleWhen(diffMode::isActive));
+        editorPanelContainer.add(diffStrip);
     }
 
     /**
@@ -304,6 +315,7 @@ public class SplitEditorWorkspace
     private void fireEditorSetChanged(AjaxRequestTarget aTarget)
     {
         refreshScrollSync(aTarget);
+        refreshDiffStrip(aTarget);
 
         var page = findPage();
         if (page != null) {
@@ -598,25 +610,55 @@ public class SplitEditorWorkspace
         return getEditorPanels().size() == 2;
     }
 
-    public boolean isScrollSyncEnabled()
-    {
-        return scrollSyncEnabled;
-    }
-
     /**
-     * @return why the two panes cannot be synchronized right now, or {@link Optional#empty()} if
-     *         they can.
+     * @return whether the user wants the two panes to scroll together, and why they cannot right
+     *         now.
      */
-    public Optional<Obstacle> getScrollSyncObstacle()
+    public PausableSwitch<Obstacle> getScrollSync()
     {
-        return scrollSyncLink.getObstacle();
+        return scrollSync;
     }
 
     public void actionToggleScrollSync(AjaxRequestTarget aTarget)
     {
-        scrollSyncEnabled = !scrollSyncEnabled;
+        scrollSync.toggle();
 
         refreshScrollSync(aTarget);
+    }
+
+    public DiffModeSwitch getDiffMode()
+    {
+        return diffMode;
+    }
+
+    /**
+     * Switch diff mode.
+     *
+     * @param aTarget
+     *            the AJAX target.
+     * @see DiffModeSwitch#toggle()
+     */
+    public void actionToggleDiffMode(AjaxRequestTarget aTarget)
+    {
+        diffMode.toggle();
+
+        refreshScrollSync(aTarget);
+        refreshDiffStrip(aTarget);
+    }
+
+    private String getViewportSyncClientId(int aIndex)
+    {
+        var pane = getScrollSyncPane(aIndex);
+        return pane != null ? pane.getViewportSyncClientId().orElse(null) : null;
+    }
+
+    private void refreshDiffStrip(AjaxRequestTarget aTarget)
+    {
+        if (aTarget == null) {
+            return;
+        }
+
+        aTarget.add(diffStrip);
     }
 
     /**
@@ -637,7 +679,7 @@ public class SplitEditorWorkspace
             return;
         }
 
-        scrollSyncLink.linkScript(scrollSyncEnabled).ifPresent(aTarget::appendJavaScript);
+        scrollSyncLink.linkScript(scrollSync.isEnabled()).ifPresent(aTarget::appendJavaScript);
     }
 
     @Override
@@ -645,14 +687,14 @@ public class SplitEditorWorkspace
     {
         super.renderHead(aResponse);
 
-        scrollSyncLink.linkScript(scrollSyncEnabled)
+        scrollSyncLink.linkScript(scrollSync.isEnabled())
                 .ifPresent(script -> aResponse.render(OnDomReadyHeaderItem.forScript(script)));
     }
 
     @OnEvent
     public void onAnnotatorViewportChanged(AnnotatorViewportChangedEvent aEvent)
     {
-        if (!scrollSyncEnabled) {
+        if (!scrollSync.isEnabled()) {
             return;
         }
 
@@ -663,6 +705,7 @@ public class SplitEditorWorkspace
     public void onEditorContentReplaced(EditorContentReplacedEvent aEvent)
     {
         refreshScrollSync(aEvent.getRequestHandler());
+        refreshDiffStrip(aEvent.getRequestHandler());
     }
 
     @Override

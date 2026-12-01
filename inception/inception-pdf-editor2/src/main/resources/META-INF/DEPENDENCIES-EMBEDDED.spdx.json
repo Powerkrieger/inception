@@ -4,7 +4,7 @@
     {
       "name": "PDFAnno",
       "versionInfo": "0.5.1",
-      "originator": "Hiroyuki Shindo, yoheiMune",
+      "originator": "Person: Hiroyuki Shindo, yoheiMune",
       "homepage": "https://github.com/paperai/pdfanno",
       "licenseDeclared": "MIT",
       "description": "This is a heavily stripped down and modified version of PDFAnno",
@@ -15,7 +15,7 @@
     {
       "name": "PDF.js Viewer",
       "versionInfo": "5.4.449",
-      "originator": "Mozilla Foundation",
+      "originator": "Organization: Mozilla Foundation",
       "homepage": "https://github.com/mozilla/pdf.js/",
       "licenseDeclared": "Apache-2.0",
       "description": "Just a stripped down and modified frontend part is embedded, rest is obtained via npm",
@@ -24,65 +24,124 @@
       ]
     },
     {
+      "name": "Fluent bundle (@fluent/bundle)",
+      "versionInfo": "0.19.1",
+      "originator": "Organization: Mozilla Foundation",
+      "homepage": "https://projectfluent.org",
+      "licenseDeclared": "Apache-2.0",
+      "description": "Bundled into the PDF.js viewer (viewer.mjs), as its sourcemap shows; version from the package-lock.json of PDF.js 5.4.449",
+      "hasFiles": [
+        "src/main/ts/pdfjs-web/viewer.mjs"
+      ],
+      "externalRefs": [
+        {
+          "referenceCategory": "PACKAGE-MANAGER",
+          "referenceType": "purl",
+          "referenceLocator": "pkg:npm/%40fluent/bundle@0.19.1"
+        }
+      ]
+    },
+    {
+      "name": "Fluent DOM (@fluent/dom)",
+      "versionInfo": "0.10.2",
+      "originator": "Organization: Mozilla Foundation",
+      "homepage": "https://github.com/projectfluent/fluent.js",
+      "licenseDeclared": "Apache-2.0",
+      "description": "Bundled into the PDF.js viewer (viewer.mjs), as its sourcemap shows; version from the package-lock.json of PDF.js 5.4.449",
+      "hasFiles": [
+        "src/main/ts/pdfjs-web/viewer.mjs"
+      ],
+      "externalRefs": [
+        {
+          "referenceCategory": "PACKAGE-MANAGER",
+          "referenceType": "purl",
+          "referenceLocator": "pkg:npm/%40fluent/dom@0.10.2"
+        }
+      ]
+    },
+    {
+      "name": "cached-iterable",
+      "versionInfo": "0.3.0",
+      "originator": "Organization: Mozilla Foundation",
+      "homepage": "https://github.com/projectfluent/cached-iterable",
+      "licenseDeclared": "Apache-2.0",
+      "description": "Bundled into the PDF.js viewer (viewer.mjs), as its sourcemap shows; version from the package-lock.json of PDF.js 5.4.449",
+      "hasFiles": [
+        "src/main/ts/pdfjs-web/viewer.mjs"
+      ],
+      "externalRefs": [
+        {
+          "referenceCategory": "PACKAGE-MANAGER",
+          "referenceType": "purl",
+          "referenceLocator": "pkg:npm/cached-iterable@0.3.0"
+        }
+      ]
+    },
+    {
       "name": "OpenJPEG",
-      "originator": "Universite catholique de Louvain (UCL), Belgium and contributors",
+      "originator": "Organization: Universite catholique de Louvain (UCL), Belgium and contributors",
       "homepage": "https://www.openjpeg.org/",
       "licenseDeclared": "BSD-2-Clause",
-      "description": "WASM-compiled OpenJPEG library for JPEG2000 decoding, bundled with PDF.js",
+      "description": "WASM-compiled OpenJPEG library for JPEG2000 decoding, bundled with PDF.js. Copied from the pdfjs-dist npm package into the jar at build time.",
       "hasFiles": [
-        "src/main/ts/pdfjs-web/wasm/LICENSE_OPENJPEG",
-        "src/main/ts/pdfjs-web/wasm/LICENSE_PDFJS_OPENJPEG"
+        "de/tudarmstadt/ukp/inception/pdfeditor2/resources/wasm/openjpeg.wasm",
+        "de/tudarmstadt/ukp/inception/pdfeditor2/resources/wasm/openjpeg_nowasm_fallback.js",
+        "de/tudarmstadt/ukp/inception/pdfeditor2/resources/wasm/LICENSE_OPENJPEG",
+        "de/tudarmstadt/ukp/inception/pdfeditor2/resources/wasm/LICENSE_PDFJS_OPENJPEG"
       ]
     },
     {
       "name": "qcms (Quick Color Management System)",
-      "originator": "Mozilla Corporation, Marti Maria",
+      "originator": "Organization: Mozilla Corporation, Marti Maria",
       "homepage": "https://github.com/mozilla/qcms",
       "licenseDeclared": "MIT",
-      "description": "WASM-compiled color management library, bundled with PDF.js",
+      "description": "WASM-compiled color management library, bundled with PDF.js. Copied from the pdfjs-dist npm package into the jar at build time.",
       "hasFiles": [
-        "src/main/ts/pdfjs-web/wasm/LICENSE_QCMS",
-        "src/main/ts/pdfjs-web/wasm/LICENSE_PDFJS_QCMS"
+        "de/tudarmstadt/ukp/inception/pdfeditor2/resources/wasm/qcms_bg.wasm",
+        "de/tudarmstadt/ukp/inception/pdfeditor2/resources/wasm/LICENSE_QCMS",
+        "de/tudarmstadt/ukp/inception/pdfeditor2/resources/wasm/LICENSE_PDFJS_QCMS"
       ]
     },
     {
       "name": "ICC Color Profiles",
-      "originator": "International Color Consortium",
+      "originator": "Organization: International Color Consortium",
       "homepage": "https://www.color.org/",
       "licenseDeclared": "CC0-1.0",
-      "description": "ICC color profiles for color management",
+      "description": "ICC color profiles for color management. Copied from the pdfjs-dist npm package into the jar at build time.",
       "hasFiles": [
-        "src/main/ts/pdfjs-web/iccs/LICENSE"
+        "de/tudarmstadt/ukp/inception/pdfeditor2/resources/iccs/**"
       ]
     },
     {
       "name": "Liberation Fonts",
-      "originator": "Red Hat, Inc., Google Corporation",
+      "originator": "Organization: Red Hat, Inc., Google Corporation",
       "homepage": "https://github.com/liberationfonts/liberation-fonts",
       "licenseDeclared": "OFL-1.1",
-      "description": "Standard fonts for PDF rendering",
+      "description": "Standard fonts for PDF rendering. Copied from the pdfjs-dist npm package into the jar at build time.",
       "hasFiles": [
-        "src/main/ts/pdfjs-web/standard_fonts/LICENSE_LIBERATION"
+        "de/tudarmstadt/ukp/inception/pdfeditor2/resources/standard_fonts/Liberation*",
+        "de/tudarmstadt/ukp/inception/pdfeditor2/resources/standard_fonts/LICENSE_LIBERATION"
       ]
     },
     {
       "name": "Foxit Fonts",
-      "originator": "PDFium Authors (Google Inc.)",
+      "originator": "Organization: PDFium Authors (Google Inc.)",
       "homepage": "https://pdfium.googlesource.com/pdfium/",
       "licenseDeclared": "BSD-3-Clause",
-      "description": "Standard fonts for PDF rendering from PDFium",
+      "description": "Standard fonts for PDF rendering from PDFium. Copied from the pdfjs-dist npm package into the jar at build time.",
       "hasFiles": [
-        "src/main/ts/pdfjs-web/standard_fonts/LICENSE_FOXIT"
+        "de/tudarmstadt/ukp/inception/pdfeditor2/resources/standard_fonts/Foxit*",
+        "de/tudarmstadt/ukp/inception/pdfeditor2/resources/standard_fonts/LICENSE_FOXIT"
       ]
     },
     {
       "name": "Adobe CMap Resources",
-      "originator": "Adobe Systems Incorporated",
+      "originator": "Organization: Adobe Systems Incorporated",
       "homepage": "https://github.com/adobe-type-tools/cmap-resources",
       "licenseDeclared": "BSD-3-Clause",
-      "description": "Character mapping files for CJK fonts",
+      "description": "Character mapping files for CJK fonts. Copied from the pdfjs-dist npm package into the jar at build time.",
       "hasFiles": [
-        "src/main/ts/pdfjs-web/cmaps/LICENSE"
+        "de/tudarmstadt/ukp/inception/pdfeditor2/resources/cmaps/**"
       ]
     }
   ]
