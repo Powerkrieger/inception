@@ -79,8 +79,11 @@ public class SplitCurationLayoutToggle
         preferencesService.saveTraitsForUserAndProject(KEY_SPLIT_CURATION_EDITOR_LAYOUT_STATE,
                 userRepository.getCurrentUser(), project.getObject(), state);
 
-        // The layout decides the editor's whole component tree, so rebuild it. The URL fragment
-        // keeps the open document and position.
-        aTarget.appendJavaScript("window.location.reload();");
+        // The layout decides the editor's whole component tree, so the page has to be rebuilt. A
+        // plain reload would get the same stored page instance back (the URL carries the page
+        // version), so drop the version and keep the fragment with the open document and position.
+        aTarget.appendJavaScript("if (window.location.search) { window.location.href = "
+                + "window.location.pathname + window.location.hash; } "
+                + "else { window.location.reload(); }");
     }
 }
