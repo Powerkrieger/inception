@@ -14,6 +14,4 @@
 #   [[IgnoredVulns]]
 #   id = "GHSA-xxxx-yyyy-zzzz"
 #   reason = "Transitive dev-only dep; tracked in #1234"
-#   ignoreUntil = "2026-09-01"
-
-# (no ignored vulnerabilities at this time)
+#   ignoreUntil = 2026-09-01
