@@ -60,8 +60,9 @@ public class SplitCurationLayoutToggle
 
         var toggle = new LambdaAjaxLink("toggle", this::actionToggle);
         // Shows what clicking switches to
-        toggle.add(new WebMarkupContainer("icon").add(AttributeModifier.replace("class", layout
-                .map(l -> l == Layout.COLUMNS ? "fas fa-grip-lines" : "fas fa-table-columns"))));
+        toggle.add(new WebMarkupContainer("icon").add(AttributeModifier.replace("class",
+                layout.map(l -> l == Layout.COLUMNS ? "ms-1 fas fa-grip-lines"
+                        : "ms-1 fas fa-table-columns"))));
         toggle.add(AttributeModifier.replace("title",
                 layout.map(l -> getString(l == Layout.COLUMNS ? "stacked" : "columns"))));
         add(toggle);
