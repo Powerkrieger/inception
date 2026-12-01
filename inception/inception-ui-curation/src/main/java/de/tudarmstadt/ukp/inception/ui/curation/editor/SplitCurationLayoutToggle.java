@@ -23,7 +23,6 @@ import static de.tudarmstadt.ukp.inception.ui.curation.editor.SplitCurationEdito
 import org.apache.wicket.AttributeModifier;
 import org.apache.wicket.ajax.AjaxRequestTarget;
 import org.apache.wicket.markup.html.WebMarkupContainer;
-import org.apache.wicket.markup.html.basic.Label;
 import org.apache.wicket.markup.html.panel.Panel;
 import org.apache.wicket.model.IModel;
 import org.apache.wicket.model.LoadableDetachableModel;
@@ -63,8 +62,6 @@ public class SplitCurationLayoutToggle
         // Shows what clicking switches to
         toggle.add(new WebMarkupContainer("icon").add(AttributeModifier.replace("class", layout
                 .map(l -> l == Layout.COLUMNS ? "fas fa-grip-lines" : "fas fa-table-columns"))));
-        toggle.add(new Label("label",
-                layout.map(l -> getString(l == Layout.COLUMNS ? "stackedLabel" : "columnsLabel"))));
         toggle.add(AttributeModifier.replace("title",
                 layout.map(l -> getString(l == Layout.COLUMNS ? "stacked" : "columns"))));
         add(toggle);

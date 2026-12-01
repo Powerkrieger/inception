@@ -17,14 +17,17 @@
  */
 
 /*
- * Three-column curation layout: keep the annotator columns and the curator's editor scrolled to
- * the same sentence, and let the annotators' brat views follow the column width.
+ * Three-column curation layout: line the sentences up across the annotator columns and the
+ * curator's editor, keep the three panes scrolled together, and let the annotators' brat views
+ * follow the column width.
  *
- * All three panes show the same window of sentences, but at different heights - arcs and labels
- * make an annotator's rendering of a sentence much taller or shorter than the curator's. So the
- * panes are aligned by sentence (the sentence numbers brat draws in its left margin), not by
- * pixel offset: the sentence at the top of the scrolled pane, and how far into it the pane is
- * scrolled, is carried over to the other panes.
+ * Alignment: arcs and labels make the same sentence taller in one view than in another. Every brat
+ * view publishes the natural height of each sentence on its SVG (data-sentence-heights); the
+ * tallest rendering of each sentence becomes the minimum height for that sentence in all views
+ * (brat's setSentenceMinHeights), so sentence N starts at the same height in all three panes.
+ *
+ * Scrolling: the panes are synced by sentence (the sentence numbers brat draws in its left
+ * margin) rather than by pixel offset, so they stay together even while a view is being redrawn.
  */
 var SplitCurationColumns = (function () {
   'use strict';
@@ -105,6 +108,63 @@ var SplitCurationColumns = (function () {
     });
   }
 
+  // All brat views in the panes, with the element carrying their dispatcher and their SVG
+  function bratViews(splitter) {
+    var cols = columns(splitter);
+    var views = [];
+    [cols.left, cols.middle, cols.right].forEach(function (pane) {
+      if (!pane) {
+        return;
+      }
+      pane.querySelectorAll('*').forEach(function (el) {
+        if (!el.dispatcher || typeof el.dispatcher.post !== 'function') {
+          return;
+        }
+        var svg = el.querySelector('svg[data-sentence-heights]');
+        if (svg) {
+          views.push({ el: el, svg: svg });
+        }
+      });
+    });
+    return views;
+  }
+
+  // Give every sentence the height of its tallest rendering in every view. The natural heights
+  // do not depend on the minimum heights, so after one round of re-rendering nothing changes
+  // any more and no further requests are sent.
+  function alignSentences(splitter) {
+    var views = bratViews(splitter);
+    if (views.length < 2) {
+      return;
+    }
+
+    var heights = {};
+    views.forEach(function (view) {
+      var natural;
+      try {
+        natural = JSON.parse(view.svg.getAttribute('data-sentence-heights'));
+      } catch (e) {
+        return;
+      }
+      Object.keys(natural).forEach(function (sentence) {
+        heights[sentence] = Math.max(heights[sentence] || 0, Math.ceil(natural[sentence]));
+      });
+    });
+
+    var key = JSON.stringify(heights);
+    views.forEach(function (view) {
+      if (view.el.i7nSentenceMinHeights !== key) {
+        view.el.i7nSentenceMinHeights = key;
+        try {
+          view.el.dispatcher.post('setSentenceMinHeights', [heights]);
+        } catch (e) {
+          // View not ready - it reports its heights again once it has rendered
+          view.el.i7nSentenceMinHeights = undefined;
+        }
+      }
+    });
+  }
+
   function init(splitterId) {
     var splitter = document.getElementById(splitterId);
     if (!splitter || splitter.dataset.i7nColumnsInit) {
@@ -153,41 +213,15 @@ var SplitCurationColumns = (function () {
       });
     }, true);
 
-    // The curator's editor shows the whole page of sentences in far less height than the
-    // annotators' views, so it can hardly scroll and rarely drives the sync. Clicking into it
-    // brings the clicked sentence to the top of both annotator columns instead.
-    splitter.addEventListener('click', function (evt) {
-      var cols = columns(splitter);
-      if (!cols.middle || !cols.middle.contains(evt.target)) {
-        return;
-      }
-
-      var scroller = scrollerIn(cols.middle);
-      var clickY = evt.clientY - scroller.getBoundingClientRect().top;
-      var m = sentenceMarkers(scroller);
-      var hit = null;
-      for (var i = 0; i < m.length; i++) {
-        // A sentence's marker sits on its first line - the click belongs to the last marker
-        // above it (with a little slack for clicks on the first line itself).
-        if (m[i].y <= clickY + 4) {
-          hit = m[i];
-        }
-      }
-      if (!hit) {
-        return;
-      }
-
-      [cols.left, cols.right].forEach(function (pane) {
-        var target = scrollerIn(pane);
-        var top = target ? scrollToAnchor(target, { n: hit.n, f: 0 }) : null;
-        if (top !== null) {
-          // Leave the line above the marker visible - arcs start above the text
-          top = Math.max(0, top - 24);
-          expected.set(target, top);
-          target.scrollTop = top;
-        }
-      });
-    }, true);
+    // Every render of a view (new document, page, merge, resize) republishes its sentence
+    // heights - re-align then. Debounced, because the three views render one after the other.
+    var alignTimer;
+    new MutationObserver(function () {
+      clearTimeout(alignTimer);
+      alignTimer = setTimeout(function () {
+        alignSentences(splitter);
+      }, 50);
+    }).observe(splitter, { subtree: true, attributes: true, attributeFilter: ['data-sentence-heights'] });
 
     // The annotators' views are laid out for the width they had when they were rendered - redraw
     // them when their column changes width (initial layout, dragging a splitter bar).
