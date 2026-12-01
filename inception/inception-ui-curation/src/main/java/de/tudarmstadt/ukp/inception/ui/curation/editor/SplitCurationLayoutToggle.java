@@ -59,10 +59,10 @@ public class SplitCurationLayoutToggle
         layout = LoadableDetachableModel.of(() -> loadState().getEffectiveLayout(loadPageType()));
 
         var toggle = new LambdaAjaxLink("toggle", this::actionToggle);
-        // Shows what clicking switches to
+        // The icon shows the current view, the tooltip what clicking switches to
         toggle.add(new WebMarkupContainer("icon").add(AttributeModifier.replace("class",
-                layout.map(l -> l == Layout.COLUMNS ? "ms-1 fas fa-grip-lines"
-                        : "ms-1 fas fa-table-columns"))));
+                layout.map(l -> l == Layout.COLUMNS ? "ms-1 fas fa-table-columns"
+                        : "ms-1 fas fa-grip-lines"))));
         toggle.add(AttributeModifier.replace("title",
                 layout.map(l -> getString(l == Layout.COLUMNS ? "stacked" : "columns"))));
         add(toggle);
