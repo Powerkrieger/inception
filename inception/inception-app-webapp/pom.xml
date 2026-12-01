@@ -613,14 +613,6 @@
     </dependency>
     <dependency>
       <groupId>org.wicketstuff</groupId>
-      <artifactId>wicketstuff-htmlcompressor</artifactId>
-    </dependency>
-    <dependency>
-      <groupId>org.mozilla</groupId>
-      <artifactId>rhino-runtime</artifactId>
-    </dependency>
-    <dependency>
-      <groupId>org.wicketstuff</groupId>
       <artifactId>wicketstuff-jquery-ui-theme-uilightness</artifactId>
     </dependency>
     <dependency>
@@ -894,6 +886,12 @@
       <scope>test</scope>
     </dependency>
     <dependency>
+      <groupId>de.tudarmstadt.ukp.inception.app</groupId>
+      <artifactId>inception-testing</artifactId>
+      <version>${project.version}</version>
+      <scope>test</scope>
+    </dependency>
+    <dependency>
       <groupId>org.testcontainers</groupId>
       <artifactId>testcontainers-mariadb</artifactId>
       <scope>test</scope>
@@ -1098,8 +1096,11 @@
               <project-version>${project.version}</project-version>
               <revnumber>${project.version}</revnumber>
               <min-java-version>${maven.compiler.release}</min-java-version>
-              <product-name>INCEpTION</product-name>
-              <product-website-url>https://inception-project.github.io</product-website-url>
+              <product-name>${product.name}</product-name>
+              <product-formal-name>${product.formal.name}</product-formal-name>
+              <product-website-url>${project.organization.url}</product-website-url>
+              <!-- Set by the parent POM, from the reproducible build timestamp if pinned -->
+              <copyright-year>${dkpro.copyright.year}</copyright-year>
               <icons>font</icons>
               <experimental>true</experimental>
             </attributes>
@@ -1273,9 +1274,6 @@
               <!-- Themes -->
               <usedDependency>org.wicketstuff:wicketstuff-kendo-ui-theme-bootstrap</usedDependency>
               <usedDependency>org.wicketstuff:wicketstuff-jquery-ui-theme-uilightness</usedDependency>
-              <!-- Wicket plugins -->
-              <usedDependency>org.wicketstuff:wicketstuff-htmlcompressor</usedDependency>
-              <usedDependency>org.mozilla:rhino-runtime</usedDependency>
               <!-- Spring configuration -->
               <usedDependency>org.springframework.boot:spring-boot-starter-web</usedDependency>
               <usedDependency>org.springframework.boot:spring-boot-starter-validation</usedDependency>
@@ -1434,6 +1432,13 @@
           <name>!m2e.version</name>
         </property>
       </activation>
+      <properties>
+        <!--
+          Download name of the standalone jar, matching the installers. Deployed to Maven
+          repositories, it keeps the name from its coordinates.
+        -->
+        <standalone.jar.basename>eclipse-inception-incubation-${project.version}-standalone</standalone.jar.basename>
+      </properties>
       <build>
         <plugins>
           <plugin>
@@ -1463,6 +1468,19 @@
                       <groupId>org.slf4j</groupId>
                       <artifactId>jcl-over-slf4j</artifactId>
                     </exclude>
+                    <!--
+                      Provided dependencies would otherwise go into WEB-INF/lib-provided. Neither is
+                      needed at runtime: the embedded Tomcat brings the servlet API, and jsr305 only
+                      holds annotations for compile-time checks.
+                    -->
+                    <exclude>
+                      <groupId>jakarta.servlet</groupId>
+                      <artifactId>jakarta.servlet-api</artifactId>
+                    </exclude>
+                    <exclude>
+                      <groupId>com.google.code.findbugs</groupId>
+                      <artifactId>jsr305</artifactId>
+                    </exclude>
                   </excludes>
                 </configuration>
               </execution>
@@ -1487,7 +1505,7 @@
                 </goals>
                 <configuration>
                   <target>
-                    <move file="target/${project.artifactId}-${project.version}-standalone.war" tofile="target/${project.artifactId}-${project.version}-standalone.jar" />
+                    <move file="target/${project.artifactId}-${project.version}-standalone.war" tofile="target/${standalone.jar.basename}.jar" />
                   </target>
                 </configuration>
               </execution>
@@ -1506,11 +1524,139 @@
                 <configuration>
                   <artifacts>
                     <artifact>
-                      <file>target/${project.artifactId}-${project.version}-standalone.jar</file>
+                      <file>target/${standalone.jar.basename}.jar</file>
                       <type>jar</type>
                       <classifier>standalone</classifier>
                     </artifact>
                   </artifacts>
+                </configuration>
+              </execution>
+            </executions>
+          </plugin>
+          <plugin>
+            <!--
+              Analyses the standalone jar produced above and writes LICENSE, NOTICE.md, DEPENDENCIES,
+              the license texts in LICENSES/ and the SPDX SBOM into its META-INF/ (and into
+              target/legal). Declared after the antrun
+              plugin, so that it runs on the renamed .jar and the spring-boot-maven-plugin above
+              stays in front of the antrun plugin. The generator is a plugin dependency, so it does
+              not ship.
+            -->
+            <groupId>org.codehaus.mojo</groupId>
+            <artifactId>exec-maven-plugin</artifactId>
+            <executions>
+              <execution>
+                <id>generate-legal-documentation</id>
+                <phase>package</phase>
+                <goals>
+                  <goal>java</goal>
+                </goals>
+                <configuration>
+                  <mainClass>de.tudarmstadt.ukp.inception.build.legal.LegalDocumentationGenerator</mainClass>
+                  <includeProjectDependencies>false</includeProjectDependencies>
+                  <includePluginDependencies>true</includePluginDependencies>
+                  <arguments>
+                    <argument>--artifact</argument>
+                    <argument>${project.build.directory}/${standalone.jar.basename}.jar</argument>
+                    <argument>--patch</argument>
+                    <!-- The standalone jar contains every component with a concluded license -->
+                    <argument>--fail-on-unused-conclusions</argument>
+                    <!-- Published as a release asset next to the jar -->
+                    <argument>--sbom-copy</argument>
+                    <argument>${project.build.directory}/${standalone.jar.basename}.spdx.json</argument>
+                    <argument>--license</argument>
+                    <argument>${project.basedir}/LICENSE.txt</argument>
+                    <argument>--output</argument>
+                    <argument>${project.build.directory}/legal</argument>
+                    <argument>--own-group-id</argument>
+                    <argument>${project.groupId}</argument>
+                    <argument>--own-npm-scope</argument>
+                    <argument>@inception-project</argument>
+                    <argument>--project-name</argument>
+                    <argument>${product.name}</argument>
+                    <argument>--project-version</argument>
+                    <argument>${project.version}</argument>
+                    <argument>--project-license</argument>
+                    <argument>${project.licenses[0].name}</argument>
+                    <argument>--project-url</argument>
+                    <!-- Not project.url, which inheritance extends by the module path -->
+                    <argument>${project.organization.url}</argument>
+                    <!--
+                      One argument: Maven 3 passes an unset property on its own as null, but leaves
+                      it as text inside a longer string, which the generator reads as not set.
+                    -->
+                    <argument>--output-timestamp=${project.build.outputTimestamp}</argument>
+                  </arguments>
+                </configuration>
+              </execution>
+            </executions>
+            <dependencies>
+              <dependency>
+                <groupId>de.tudarmstadt.ukp.inception.app</groupId>
+                <artifactId>inception-build-legal</artifactId>
+                <version>${project.version}</version>
+              </dependency>
+            </dependencies>
+          </plugin>
+        </plugins>
+      </build>
+    </profile>
+    <profile>
+      <!--
+        Checks the components in the DEPENDENCIES file generated above with the Eclipse Dash
+        License Tool and fails on any that is not approved or whose license differs from ours.
+        Needs network access, so it is run by hand, see the profile in the root POM. Declared
+        after the non-m2e profile, so that the check runs after the generator.
+      -->
+      <id>dash-licenses</id>
+      <build>
+        <plugins>
+          <plugin>
+            <groupId>org.apache.maven.plugins</groupId>
+            <artifactId>maven-dependency-plugin</artifactId>
+            <executions>
+              <execution>
+                <id>copy-dash-license-tool</id>
+                <phase>prepare-package</phase>
+                <goals>
+                  <goal>copy</goal>
+                </goals>
+                <configuration>
+                  <artifactItems>
+                    <artifactItem>
+                      <groupId>org.eclipse.dash</groupId>
+                      <artifactId>org.eclipse.dash.licenses</artifactId>
+                      <version>${dash.licenses.version}</version>
+                      <destFileName>org.eclipse.dash.licenses.jar</destFileName>
+                    </artifactItem>
+                  </artifactItems>
+                  <outputDirectory>${project.build.directory}/dash</outputDirectory>
+                </configuration>
+              </execution>
+            </executions>
+          </plugin>
+          <plugin>
+            <groupId>org.codehaus.mojo</groupId>
+            <artifactId>exec-maven-plugin</artifactId>
+            <executions>
+              <execution>
+                <id>check-licenses-with-dash</id>
+                <phase>package</phase>
+                <goals>
+                  <goal>java</goal>
+                </goals>
+                <configuration>
+                  <mainClass>de.tudarmstadt.ukp.inception.build.legal.DashLicenseCheck</mainClass>
+                  <includeProjectDependencies>false</includeProjectDependencies>
+                  <includePluginDependencies>true</includePluginDependencies>
+                  <arguments>
+                    <argument>--dependencies</argument>
+                    <argument>${project.build.directory}/legal/DEPENDENCIES</argument>
+                    <argument>--dash-jar</argument>
+                    <argument>${project.build.directory}/dash/org.eclipse.dash.licenses.jar</argument>
+                    <argument>--output</argument>
+                    <argument>${project.build.directory}/dash</argument>
+                  </arguments>
                 </configuration>
               </execution>
             </executions>
