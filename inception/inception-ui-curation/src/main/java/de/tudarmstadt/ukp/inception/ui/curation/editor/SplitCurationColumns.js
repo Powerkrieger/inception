@@ -108,6 +108,27 @@ var SplitCurationColumns = (function () {
     });
   }
 
+  // Where the view's SVG starts within the scroller's content, or null if there is none
+  function viewOffset(scroller) {
+    var svg = scroller.querySelector('svg[data-sentence-heights]');
+    if (!svg) {
+      return null;
+    }
+    return svg.getBoundingClientRect().top - scroller.getBoundingClientRect().top + scroller.scrollTop;
+  }
+
+  // Whether all views currently share the same sentence geometry
+  function isAligned(splitter) {
+    var views = bratViews(splitter);
+    if (views.length < 2) {
+      return false;
+    }
+    var height = views[0].svg.getAttribute('height');
+    return views.every(function (v) {
+      return v.svg.getAttribute('height') === height;
+    });
+  }
+
   // All brat views in the panes, with the element carrying their dispatcher and their SVG
   function bratViews(splitter) {
     var cols = columns(splitter);
@@ -196,8 +217,13 @@ var SplitCurationColumns = (function () {
         return;
       }
 
-      var anchor = anchorOf(source);
-      if (!anchor) {
+      // Once the sentences are aligned, all views have the same geometry - keep the same position
+      // in each view, corrected for what sits above the view in its pane (e.g. the annotator's
+      // name). Until then (or if a view has no sentence heights), fall back to syncing by sentence.
+      var aligned = isAligned(splitter);
+      var sourceView = aligned ? viewOffset(source) : null;
+      var anchor = sourceView === null ? anchorOf(source) : null;
+      if (sourceView === null && !anchor) {
         return;
       }
 
@@ -205,7 +231,10 @@ var SplitCurationColumns = (function () {
         if (target === source) {
           return;
         }
-        var top = scrollToAnchor(target, anchor);
+        var targetView = sourceView !== null ? viewOffset(target) : null;
+        var top = targetView !== null
+          ? Math.round(source.scrollTop - sourceView + targetView)
+          : scrollToAnchor(target, anchor || anchorOf(source));
         if (top !== null && Math.abs(target.scrollTop - top) > 2) {
           expected.set(target, top);
           target.scrollTop = top;
