@@ -25,6 +25,7 @@ import de.tudarmstadt.ukp.clarin.webanno.api.annotation.rendering.PreRenderer;
 import de.tudarmstadt.ukp.clarin.webanno.security.UserDao;
 import de.tudarmstadt.ukp.clarin.webanno.ui.curation.actionbar.CurationDocumentNavigatorActionBarExtension;
 import de.tudarmstadt.ukp.clarin.webanno.ui.curation.actionbar.CurationUndoActionBarExtension;
+import de.tudarmstadt.ukp.inception.ui.curation.editor.SplitCurationLayoutActionBarExtension;
 import de.tudarmstadt.ukp.clarin.webanno.ui.curation.actionbar.CurationWorkflowActionBarExtension;
 import de.tudarmstadt.ukp.clarin.webanno.ui.curation.component.render.CurationRenderer;
 import de.tudarmstadt.ukp.clarin.webanno.ui.curation.component.render.CurationRendererImpl;
@@ -60,6 +61,12 @@ public class CurationUIAutoConfiguration
     {
         return new SplitCurationPageMenuItem(aUserRepo, aProjectService, aServletContext,
                 aPreferencesService);
+    }
+
+    @Bean
+    public SplitCurationLayoutActionBarExtension splitCurationLayoutActionBarExtension()
+    {
+        return new SplitCurationLayoutActionBarExtension();
     }
 
     @Bean

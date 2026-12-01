@@ -29,12 +29,14 @@ import static de.tudarmstadt.ukp.clarin.webanno.ui.curation.component.model.Anno
 import static de.tudarmstadt.ukp.inception.rendering.selection.FocusPosition.CENTERED;
 import static de.tudarmstadt.ukp.inception.support.WebAnnoConst.CURATION_USER;
 import static java.lang.String.format;
+import static java.util.Comparator.comparing;
 import static java.util.stream.Collectors.toList;
 import static java.util.stream.Collectors.toSet;
 import static org.apache.commons.lang3.StringUtils.isBlank;
 import static org.apache.uima.fit.util.CasUtil.select;
 
 import java.io.IOException;
+import java.io.Serializable;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashMap;
@@ -137,6 +139,7 @@ public class AnnotatorsPanel
 
     private boolean selectAnnotationOnMerge = false;
     private boolean showDetailsEnabled = false;
+    private IModel<String> shownAnnotator = Model.of((String) null);
 
     public AnnotatorsPanel(String id, DocumentEditorManager aManager,
             IModel<List<AnnotatorSegmentState>> aModel)
@@ -179,6 +182,77 @@ public class AnnotatorsPanel
         annotatorSegments.setOutputMarkupId(true);
         add(annotatorSegments);
     }
+
+    /**
+     * Restrict the panel to a single annotator, e.g. one column of the three-column curation
+     * layout. The agreement colouring is still computed over all annotators, so a restricted panel
+     * colours its annotations exactly like the full panel would.
+     *
+     * @param aShownAnnotator
+     *            a model holding the user name of the annotator to show, or {@code null} to show
+     *            all annotators.
+     * @return the panel itself for chaining.
+     */
+    public AnnotatorsPanel setShownAnnotator(IModel<String> aShownAnnotator)
+    {
+        shownAnnotator = aShownAnnotator != null ? aShownAnnotator : Model.of((String) null);
+        return this;
+    }
+
+    private boolean isShown(String aUsername)
+    {
+        if (CURATION_USER.equals(aUsername)) {
+            return false;
+        }
+
+        var shown = shownAnnotator.getObject();
+        return shown == null || shown.equals(aUsername);
+    }
+
+    /**
+     * @return the annotators this panel can show for the given document, as user name and display
+     *         name (anonymized where the project asks for it, matching the names on the panes).
+     */
+    public List<AnnotatorChoice> listAnnotatorChoices(AnnotatorState aState)
+    {
+        if (aState.getDocument() == null) {
+            return List.of();
+        }
+
+        var curatableUserNames = curationDocumentService.listCuratableUsers(aState.getDocument())
+                .stream() //
+                .map(User::getUsername) //
+                .toList();
+
+        var choices = new ArrayList<AnnotatorChoice>();
+        for (var dataOwner : listDataOwners(aState.getDocument())) {
+            var user = userService.get(dataOwner.id());
+            if (user == null) {
+                continue;
+            }
+
+            var seg = new AnnotatorSegmentState();
+            seg.setUser(user);
+            seg.setPosition(curatableUserNames.indexOf(user.getUsername()));
+            seg.setAnnotatorState(aState);
+            choices.add(new AnnotatorChoice(user.getUsername(), maybeAnonymizeUsername(seg)));
+        }
+
+        choices.sort(comparing(AnnotatorChoice::username));
+        return choices;
+    }
+
+    /**
+     * An annotator that can be shown in the panel.
+     *
+     * @param username
+     *            the user name.
+     * @param label
+     *            the name to display.
+     */
+    public record AnnotatorChoice(String username, String label)
+        implements Serializable
+    {}
 
     /**
      * @param aSelectAnnotationOnMerge
@@ -536,7 +610,7 @@ public class AnnotatorsPanel
 
         var segments = new ArrayList<AnnotatorSegmentState>();
         for (String username : casses.keySet().stream().sorted().collect(toList())) {
-            if (username.equals(CURATION_USER)) {
+            if (!isShown(username)) {
                 continue;
             }
 
@@ -644,7 +718,7 @@ public class AnnotatorsPanel
                 .map(seg -> seg.getUser().getUsername()) //
                 .collect(toSet());
         var usersToShow = casses.keySet().stream() //
-                .filter(username -> !CURATION_USER.equals(username)) //
+                .filter(this::isShown) //
                 .collect(toSet());
         if (!shownUsers.equals(usersToShow)) {
             init(aTarget, aState);

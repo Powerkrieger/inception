@@ -19,7 +19,7 @@ package de.tudarmstadt.ukp.inception.ui.curation.page;
 
 import static de.tudarmstadt.ukp.clarin.webanno.model.PermissionLevel.CURATOR;
 import static de.tudarmstadt.ukp.inception.curation.settings.CurationManagerPrefs.KEY_CURATION_MANAGER_PREFS;
-import static de.tudarmstadt.ukp.inception.curation.settings.CurationPageType.WEBANNO;
+import static de.tudarmstadt.ukp.inception.curation.settings.CurationPageType.INTEGRATED;
 import static java.lang.String.format;
 
 import org.apache.wicket.Component;
@@ -92,7 +92,8 @@ public class SplitCurationPageMenuItem
 
         var prefs = preferencesService.loadDefaultTraitsForProject(KEY_CURATION_MANAGER_PREFS,
                 aProject);
-        if (prefs.getCurationPageType() != WEBANNO) {
+        // The split page serves both the stacked split view and the three-column view
+        if (prefs.getCurationPageType() == INTEGRATED) {
             return false;
         }
 

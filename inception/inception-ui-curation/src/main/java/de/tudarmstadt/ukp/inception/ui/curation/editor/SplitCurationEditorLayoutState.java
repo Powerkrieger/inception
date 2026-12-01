@@ -19,6 +19,7 @@ package de.tudarmstadt.ukp.inception.ui.curation.editor;
 
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 
+import de.tudarmstadt.ukp.inception.curation.settings.CurationPageType;
 import de.tudarmstadt.ukp.inception.preferences.PreferenceKey;
 import de.tudarmstadt.ukp.inception.preferences.PreferenceValue;
 
@@ -36,7 +37,84 @@ public class SplitCurationEditorLayoutState
     public static final int EDITOR_SIZE_MAX = 90;
     public static final int EDITOR_SIZE_DEFAULT = 50;
 
+    /**
+     * How the annotators are arranged around the curator's editor. The project's curation page type
+     * sets the default; a curator can switch for themselves in the action bar.
+     */
+    public enum Layout
+    {
+        /** The curator's editor on top, one pane per annotator below it. */
+        STACKED,
+        /** Like a merge tool: one annotator left, the curator's editor in the middle, one right. */
+        COLUMNS;
+    }
+
     private double editorSize;
+    private Layout layout;
+    private String leftAnnotator;
+    private String rightAnnotator;
+
+    /**
+     * @return the layout this curator explicitly chose, or {@code null} to follow the project.
+     */
+    public Layout getLayout()
+    {
+        return layout;
+    }
+
+    /**
+     * @param aPageType
+     *            the project's curation page type.
+     * @return the layout to use: the curator's own choice if they made one, otherwise the one the
+     *         project's curation page type implies.
+     */
+    public Layout getEffectiveLayout(CurationPageType aPageType)
+    {
+        return layout != null ? layout : defaultLayoutFor(aPageType);
+    }
+
+    /**
+     * @param aPageType
+     *            the project's curation page type.
+     * @return the layout the page type implies for curators who did not choose one.
+     */
+    public static Layout defaultLayoutFor(CurationPageType aPageType)
+    {
+        return aPageType == CurationPageType.THREE_COLUMNS ? Layout.COLUMNS : Layout.STACKED;
+    }
+
+    public void setLayout(Layout aLayout)
+    {
+        layout = aLayout;
+    }
+
+    /**
+     * @return the user name of the annotator shown in the left column, or {@code null} to show the
+     *         first annotator available.
+     */
+    public String getLeftAnnotator()
+    {
+        return leftAnnotator;
+    }
+
+    public void setLeftAnnotator(String aLeftAnnotator)
+    {
+        leftAnnotator = aLeftAnnotator;
+    }
+
+    /**
+     * @return the user name of the annotator shown in the right column, or {@code null} to show the
+     *         second annotator available.
+     */
+    public String getRightAnnotator()
+    {
+        return rightAnnotator;
+    }
+
+    public void setRightAnnotator(String aRightAnnotator)
+    {
+        rightAnnotator = aRightAnnotator;
+    }
 
     public double getEditorSize()
     {
