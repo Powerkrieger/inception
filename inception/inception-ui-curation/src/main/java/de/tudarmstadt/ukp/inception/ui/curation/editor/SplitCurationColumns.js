@@ -172,6 +172,8 @@ var SplitCurationColumns = (function () {
       });
     });
 
+    equalizeViewTops(splitter, views);
+
     var key = JSON.stringify(heights);
     views.forEach(function (view) {
       if (view.el.i7nSentenceMinHeights !== key) {
@@ -182,6 +184,32 @@ var SplitCurationColumns = (function () {
           // View not ready - it reports its heights again once it has rendered
           view.el.i7nSentenceMinHeights = undefined;
         }
+      }
+    });
+  }
+
+  // The annotator columns have header bars above their views (annotator selector, name), the
+  // curator's editor has none. Push the views that start higher down by the difference, so that
+  // with all panes scrolled to the top the views - and thus their sentences - start level.
+  function equalizeViewTops(splitter, views) {
+    var cols = columns(splitter);
+    var scrollers = [scrollerIn(cols.left), scrollerIn(cols.middle), scrollerIn(cols.right)]
+      .filter(function (s) { return s; });
+
+    // Position of each view's top within the page, independent of how far its pane is scrolled
+    var tops = views.map(function (view) {
+      var scroller = scrollers.filter(function (s) { return s.contains(view.el); })[0];
+      var scrolled = scroller ? scroller.scrollTop : 0;
+      var current = parseFloat(view.el.dataset.i7nTopOffset || '0');
+      return { view: view, top: view.svg.getBoundingClientRect().top + scrolled - current };
+    });
+
+    var lowest = Math.max.apply(null, tops.map(function (t) { return t.top; }));
+    tops.forEach(function (t) {
+      var offset = Math.round(lowest - t.top);
+      if (String(offset) !== t.view.el.dataset.i7nTopOffset) {
+        t.view.el.dataset.i7nTopOffset = String(offset);
+        t.view.el.style.marginTop = offset + 'px';
       }
     });
   }
@@ -231,9 +259,11 @@ var SplitCurationColumns = (function () {
         if (target === source) {
           return;
         }
-        var targetView = sourceView !== null ? viewOffset(target) : null;
-        var top = targetView !== null
-          ? Math.round(source.scrollTop - sourceView + targetView)
+        // Put the target's view at the same screen height as the source's view
+        var top = sourceView !== null && viewOffset(target) !== null
+          ? Math.round(target.scrollTop + target.querySelector('svg[data-sentence-heights]')
+              .getBoundingClientRect().top - source.querySelector('svg[data-sentence-heights]')
+              .getBoundingClientRect().top)
           : scrollToAnchor(target, anchor || anchorOf(source));
         if (top !== null && Math.abs(target.scrollTop - top) > 2) {
           expected.set(target, top);
