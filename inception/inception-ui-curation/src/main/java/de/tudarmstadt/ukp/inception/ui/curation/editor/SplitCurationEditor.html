@@ -17,12 +17,41 @@
   limitations under the License.
 -->
 <html xmlns:wicket="http://wicket.apache.org">
+<wicket:head>
+  <style>
+    /* Three-column layout: each annotator column is a header with the annotator selector above a
+       scrolling area with that annotator's pane. */
+    .i7n-curation-column { height: 100%; display: flex; flex-direction: column; min-width: 0; }
+    .i7n-curation-column-header { flex: 0 0 auto; padding: 4px 6px; border-bottom: 1px solid var(--bs-border-color); }
+    .i7n-curation-column-body { flex: 1 1 auto; overflow: auto; min-height: 0; }
+  </style>
+</wicket:head>
 <body>
   <wicket:panel>
-    <div wicket:id="splitter" class="flex-content border-0 shadow-none">
+    <div wicket:id="splitter" class="flex-content border-0 shadow-none"></div>
+
+    <wicket:fragment wicket:id="stacked">
       <div wicket:id="editor" class="text-center flex-content flex-v-container"/>
       <div wicket:id="annotatorsPanel" class="pt-2"/>
-    </div>
+    </wicket:fragment>
+
+    <wicket:fragment wicket:id="columns">
+      <div class="i7n-curation-column">
+        <div class="i7n-curation-column-header">
+          <select wicket:id="leftAnnotator" class="form-select form-select-sm"
+                  wicket:message="title:leftAnnotator"></select>
+        </div>
+        <div wicket:id="leftPanel" class="i7n-curation-column-body"/>
+      </div>
+      <div wicket:id="editor" class="text-center flex-content flex-v-container"/>
+      <div class="i7n-curation-column">
+        <div class="i7n-curation-column-header">
+          <select wicket:id="rightAnnotator" class="form-select form-select-sm"
+                  wicket:message="title:rightAnnotator"></select>
+        </div>
+        <div wicket:id="rightPanel" class="i7n-curation-column-body"/>
+      </div>
+    </wicket:fragment>
   </wicket:panel>
 </body>
 </html>

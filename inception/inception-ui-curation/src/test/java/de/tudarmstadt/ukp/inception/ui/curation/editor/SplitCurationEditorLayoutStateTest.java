@@ -20,9 +20,13 @@ package de.tudarmstadt.ukp.inception.ui.curation.editor;
 import static de.tudarmstadt.ukp.inception.ui.curation.editor.SplitCurationEditorLayoutState.EDITOR_SIZE_DEFAULT;
 import static de.tudarmstadt.ukp.inception.ui.curation.editor.SplitCurationEditorLayoutState.EDITOR_SIZE_MAX;
 import static de.tudarmstadt.ukp.inception.ui.curation.editor.SplitCurationEditorLayoutState.EDITOR_SIZE_MIN;
+import static de.tudarmstadt.ukp.inception.support.json.JSONUtil.fromJsonString;
+import static de.tudarmstadt.ukp.inception.support.json.JSONUtil.toJsonString;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import org.junit.jupiter.api.Test;
+
+import de.tudarmstadt.ukp.inception.ui.curation.editor.SplitCurationEditorLayoutState.Layout;
 
 class SplitCurationEditorLayoutStateTest
 {
@@ -69,5 +73,36 @@ class SplitCurationEditorLayoutStateTest
         var sut = new SplitCurationEditorLayoutState();
         sut.setEditorSize(80.0);
         assertThat(sut.getEditorSize()).isEqualTo(80.0);
+    }
+
+    /**
+     * Existing users have stored preferences without a layout - they must keep the stacked layout
+     * they are used to.
+     */
+    @Test
+    void thatTheLayoutDefaultsToStacked() throws Exception
+    {
+        assertThat(new SplitCurationEditorLayoutState().getLayout()).isEqualTo(Layout.STACKED);
+
+        var stored = fromJsonString(SplitCurationEditorLayoutState.class, "{\"editorSize\":60.0}");
+        assertThat(stored.getLayout()).isEqualTo(Layout.STACKED);
+        assertThat(stored.getEditorSize()).isEqualTo(60.0);
+        assertThat(stored.getLeftAnnotator()).isNull();
+        assertThat(stored.getRightAnnotator()).isNull();
+    }
+
+    @Test
+    void thatTheColumnLayoutAndItsAnnotatorsSurviveStorage() throws Exception
+    {
+        var sut = new SplitCurationEditorLayoutState();
+        sut.setLayout(Layout.COLUMNS);
+        sut.setLeftAnnotator("alice");
+        sut.setRightAnnotator("bob");
+
+        var restored = fromJsonString(SplitCurationEditorLayoutState.class, toJsonString(sut));
+
+        assertThat(restored.getLayout()).isEqualTo(Layout.COLUMNS);
+        assertThat(restored.getLeftAnnotator()).isEqualTo("alice");
+        assertThat(restored.getRightAnnotator()).isEqualTo("bob");
     }
 }
