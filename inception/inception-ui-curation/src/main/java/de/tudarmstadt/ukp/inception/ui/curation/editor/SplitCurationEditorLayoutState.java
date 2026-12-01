@@ -19,6 +19,7 @@ package de.tudarmstadt.ukp.inception.ui.curation.editor;
 
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 
+import de.tudarmstadt.ukp.inception.curation.settings.CurationPageType;
 import de.tudarmstadt.ukp.inception.preferences.PreferenceKey;
 import de.tudarmstadt.ukp.inception.preferences.PreferenceValue;
 
@@ -37,7 +38,8 @@ public class SplitCurationEditorLayoutState
     public static final int EDITOR_SIZE_DEFAULT = 50;
 
     /**
-     * How the annotators are arranged around the curator's editor.
+     * How the annotators are arranged around the curator's editor. The project's curation page type
+     * sets the default; a curator can switch for themselves in the action bar.
      */
     public enum Layout
     {
@@ -52,9 +54,33 @@ public class SplitCurationEditorLayoutState
     private String leftAnnotator;
     private String rightAnnotator;
 
+    /**
+     * @return the layout this curator explicitly chose, or {@code null} to follow the project.
+     */
     public Layout getLayout()
     {
-        return layout != null ? layout : Layout.STACKED;
+        return layout;
+    }
+
+    /**
+     * @param aPageType
+     *            the project's curation page type.
+     * @return the layout to use: the curator's own choice if they made one, otherwise the one the
+     *         project's curation page type implies.
+     */
+    public Layout getEffectiveLayout(CurationPageType aPageType)
+    {
+        return layout != null ? layout : defaultLayoutFor(aPageType);
+    }
+
+    /**
+     * @param aPageType
+     *            the project's curation page type.
+     * @return the layout the page type implies for curators who did not choose one.
+     */
+    public static Layout defaultLayoutFor(CurationPageType aPageType)
+    {
+        return aPageType == CurationPageType.THREE_COLUMNS ? Layout.COLUMNS : Layout.STACKED;
     }
 
     public void setLayout(Layout aLayout)

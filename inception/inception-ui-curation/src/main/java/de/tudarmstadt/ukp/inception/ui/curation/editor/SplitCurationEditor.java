@@ -17,6 +17,7 @@
  */
 package de.tudarmstadt.ukp.inception.ui.curation.editor;
 
+import static de.tudarmstadt.ukp.inception.curation.settings.CurationManagerPrefs.KEY_CURATION_MANAGER_PREFS;
 import static de.tudarmstadt.ukp.inception.support.lambda.LambdaBehavior.visibleWhen;
 import static de.tudarmstadt.ukp.inception.ui.curation.editor.SplitCurationEditorLayoutState.EDITOR_SIZE_MAX;
 import static de.tudarmstadt.ukp.inception.ui.curation.editor.SplitCurationEditorLayoutState.EDITOR_SIZE_MIN;
@@ -51,6 +52,7 @@ import de.tudarmstadt.ukp.clarin.webanno.security.UserDao;
 import de.tudarmstadt.ukp.clarin.webanno.ui.curation.component.AnnotatorsPanel;
 import de.tudarmstadt.ukp.clarin.webanno.ui.curation.component.AnnotatorsPanel.AnnotatorChoice;
 import de.tudarmstadt.ukp.clarin.webanno.ui.curation.component.model.AnnotatorSegmentState;
+import de.tudarmstadt.ukp.inception.curation.settings.CurationPageType;
 import de.tudarmstadt.ukp.inception.editor.AnnotationEditorBase;
 import de.tudarmstadt.ukp.inception.editor.AnnotationEditorRegistry;
 import de.tudarmstadt.ukp.inception.editor.ContextMenuLookup;
@@ -117,7 +119,7 @@ public class SplitCurationEditor
     {
         super(aId, aModel, aManager, aActionHandler, aCasProvider);
 
-        layout = loadLayoutState().getLayout();
+        layout = loadLayoutState().getEffectiveLayout(loadCurationPageType());
 
         splitter = new Fragment(MID_SPLITTER,
                 layout == Layout.COLUMNS ? FRAGMENT_COLUMNS : FRAGMENT_STACKED, this);
@@ -269,6 +271,17 @@ public class SplitCurationEditor
                 }
             }
         };
+    }
+
+    private CurationPageType loadCurationPageType()
+    {
+        var project = getModelObject().getProject();
+        if (project == null) {
+            return null;
+        }
+
+        return preferencesService.loadDefaultTraitsForProject(KEY_CURATION_MANAGER_PREFS, project)
+                .getCurationPageType();
     }
 
     private SplitCurationEditorLayoutState loadLayoutState()
