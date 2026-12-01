@@ -20,6 +20,7 @@ package de.tudarmstadt.ukp.clarin.webanno.ui.annotation.sidebar.addeditor;
 import static de.tudarmstadt.ukp.inception.support.lambda.LambdaBehavior.enabledWhen;
 import static de.tudarmstadt.ukp.inception.support.lambda.LambdaBehavior.visibleWhen;
 
+import java.util.Optional;
 import java.util.stream.Stream;
 
 import org.apache.wicket.AttributeModifier;
@@ -28,6 +29,7 @@ import org.apache.wicket.event.IEvent;
 import org.apache.wicket.markup.html.WebMarkupContainer;
 import org.apache.wicket.markup.html.panel.Panel;
 import org.apache.wicket.model.LambdaModel;
+import org.apache.wicket.model.StringResourceModel;
 
 import de.agilecoders.wicket.core.markup.html.bootstrap.image.Icon;
 import de.agilecoders.wicket.core.markup.html.bootstrap.image.IconType;
@@ -56,10 +58,16 @@ public class AddEditorSidebarFooterItem
     private static final String MID_TOGGLE_SCROLL_SYNC = "toggleScrollSync";
     private static final String MID_SCROLL_SYNC_ICON = "scrollSyncIcon";
 
+    private static final String MID_DIFF_MODE_GROUP = "diffModeGroup";
+    private static final String MID_TOGGLE_DIFF_MODE = "toggleDiffMode";
+    private static final String MID_DIFF_MODE_ICON = "diffModeIcon";
+
     private static final IconType ICON_SPLIT = FontAwesome7IconType.table_columns_s;
     private static final IconType ICON_UNSPLIT = FontAwesome7IconType.square_r;
     private static final IconType ICON_SYNC_ON = FontAwesome7IconType.link_s;
     private static final IconType ICON_SYNC_OFF = FontAwesome7IconType.link_slash_s;
+    private static final IconType ICON_DIFF_ON = FontAwesome7IconType.code_compare_s;
+    private static final IconType ICON_DIFF_OFF = FontAwesome7IconType.equals_s;
 
     private final AnnotationPageBase2 page;
 
@@ -88,12 +96,52 @@ public class AddEditorSidebarFooterItem
 
         var toggleScrollSync = new LambdaAjaxLink(MID_TOGGLE_SCROLL_SYNC,
                 this::actionToggleScrollSync);
-        toggleScrollSync.add(enabledWhen(this::isScrollSyncPossible));
+        toggleScrollSync.add(enabledWhen(this::isScrollSyncToggleable));
         toggleScrollSync.add(new Icon(MID_SCROLL_SYNC_ICON,
-                LambdaModel.of(() -> workspace() != null && workspace().isScrollSyncEnabled()
+                LambdaModel.of(() -> workspace() != null && workspace().getScrollSync().isEnabled()
                         ? ICON_SYNC_ON
                         : ICON_SYNC_OFF)));
         scrollSyncGroup.add(toggleScrollSync);
+
+        var diffModeGroup = new WebMarkupContainer(MID_DIFF_MODE_GROUP);
+        diffModeGroup.setOutputMarkupPlaceholderTag(true);
+        diffModeGroup.add(visibleWhen(this::isScrollSyncAvailable));
+        diffModeGroup.add(new AttributeModifier("title", this::getDiffModeTooltip));
+        add(diffModeGroup);
+
+        var toggleDiffMode = new LambdaAjaxLink(MID_TOGGLE_DIFF_MODE, this::actionToggleDiffMode);
+        toggleDiffMode.add(enabledWhen(this::isDiffModeToggleable));
+        toggleDiffMode.add(new Icon(MID_DIFF_MODE_ICON,
+                LambdaModel.of(() -> workspace() != null && workspace().getDiffMode().isEnabled()
+                        ? ICON_DIFF_ON
+                        : ICON_DIFF_OFF)));
+        diffModeGroup.add(toggleDiffMode);
+    }
+
+    private boolean isDiffModeToggleable()
+    {
+        return workspace() != null && workspace().getDiffMode().isToggleable();
+    }
+
+    private String getDiffModeTooltip()
+    {
+        if (workspace() == null) {
+            return null;
+        }
+
+        var diffMode = workspace().getDiffMode();
+        return tooltip("diffMode", diffMode.getObstacle(), diffMode.isEnabled());
+    }
+
+    private void actionToggleDiffMode(AjaxRequestTarget aTarget)
+    {
+        var workspace = workspace();
+        if (workspace == null) {
+            return;
+        }
+
+        workspace.actionToggleDiffMode(aTarget);
+        aTarget.add(this);
     }
 
     private boolean isScrollSyncAvailable()
@@ -101,9 +149,9 @@ public class AddEditorSidebarFooterItem
         return workspace() != null && workspace().isScrollSyncAvailable();
     }
 
-    private boolean isScrollSyncPossible()
+    private boolean isScrollSyncToggleable()
     {
-        return workspace() != null && workspace().getScrollSyncObstacle().isEmpty();
+        return workspace() != null && workspace().getScrollSync().isToggleable();
     }
 
     private String getScrollSyncTooltip()
@@ -112,9 +160,28 @@ public class AddEditorSidebarFooterItem
             return null;
         }
 
-        return workspace().getScrollSyncObstacle() //
-                .map(obstacle -> getString("scrollSync." + obstacle.name())) //
-                .orElseGet(() -> getString("scrollSync"));
+        var scrollSync = workspace().getScrollSync();
+        return tooltip("scrollSync", scrollSync.getObstacle(), scrollSync.isEnabled());
+    }
+
+    /**
+     * What a mode does if nothing stands in its way. Otherwise why it cannot be switched on, or, if
+     * it is on already, that it is paused for that reason and can still be switched off.
+     */
+    private String tooltip(String aMode, Optional<? extends Enum<?>> aObstacle, boolean aEnabled)
+    {
+        if (aObstacle.isEmpty()) {
+            return getString(aMode);
+        }
+
+        var reason = getString(aMode + "." + aObstacle.get().name());
+        if (!aEnabled) {
+            return reason;
+        }
+
+        return new StringResourceModel(aMode + ".paused", this) //
+                .setParameters(reason) //
+                .getString();
     }
 
     private void actionToggleScrollSync(AjaxRequestTarget aTarget)
