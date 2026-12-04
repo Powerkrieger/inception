@@ -510,6 +510,16 @@ public class ConceptLinkingServiceImpl
     private List<KBHandle> rankCandidates(String aQuery, String aMention, Set<KBHandle> aCandidates,
             CAS aCas, int aBegin)
     {
+        return toRankedHandles(scoreCandidates(aQuery, aMention, aCandidates, aCas, aBegin));
+    }
+
+    /**
+     * Compute the ranking features of the given candidates and sort them by
+     * {@link BaselineRankingStrategy}.
+     */
+    private List<CandidateEntity> scoreCandidates(String aQuery, String aMention,
+            Set<KBHandle> aCandidates, CAS aCas, int aBegin)
+    {
         var startTime = currentTimeMillis();
 
         // Set the feature values
@@ -530,7 +540,21 @@ public class ConceptLinkingServiceImpl
         // Sort candidates by multiple keys.
         candidates.sort(BaselineRankingStrategy.getInstance());
 
-        var results = candidates.stream() //
+        var duration = currentTimeMillis() - startTime;
+        LOG.debug("Ranked [{}] candidates for mention [{}] and query [{}] in [{}] ms",
+                candidates.size(), aMention, aQuery, duration);
+
+        WicketUtil.serverTiming("rankCandidates", duration);
+
+        return candidates;
+    }
+
+    /**
+     * Turn ranked candidates into handles, numbering their ranks in the given order.
+     */
+    private static List<KBHandle> toRankedHandles(List<CandidateEntity> aCandidates)
+    {
+        var results = aCandidates.stream() //
                 .map(candidate -> {
                     var handle = candidate.getHandle();
                     handle.setDebugInfo(candidate.getFeaturesAsString());
@@ -546,12 +570,6 @@ public class ConceptLinkingServiceImpl
             handle.setRank(rank);
             rank++;
         }
-
-        var duration = currentTimeMillis() - startTime;
-        LOG.debug("Ranked [{}] candidates for mention [{}] and query [{}] in [{}] ms",
-                results.size(), aMention, aQuery, duration);
-
-        WicketUtil.serverTiming("rankCandidates", duration);
 
         return results;
     }
@@ -622,9 +640,12 @@ public class ConceptLinkingServiceImpl
     }
 
     /**
-     * Query the primary knowledge base and its fallbacks in parallel, rank each one's candidates on
-     * their own and list them in order. The primary knowledge base is always waited for; the
-     * fallbacks only until the configured timeout (counted from when the queries were sent).
+     * Query the primary knowledge base and its fallbacks in parallel and rank their candidates
+     * together. Which candidates are listed is decided per knowledge base (the primary's best ones,
+     * leaving the reserved share of the display limit to the fallbacks); the listed candidates are
+     * then ordered by the same ranking, the primary's first on a tie. The primary knowledge base is
+     * always waited for; the fallbacks only until the configured timeout (counted from when the
+     * queries were sent).
      */
     private List<KBHandle> getLinkingInstancesWithFallbacks(String aPrimaryRepositoryId,
             List<KnowledgeBase> aKnowledgeBases, String aConceptScope,
@@ -640,8 +661,8 @@ public class ConceptLinkingServiceImpl
                     supplyAsync(() -> generateCandidates(kb, scope, aValueType, aQuery, aMention)));
         }
 
-        var primary = new ArrayList<KBHandle>();
-        var fallbacks = new ArrayList<KBHandle>();
+        var primary = new ArrayList<CandidateEntity>();
+        var fallbacks = new ArrayList<CandidateEntity>();
         for (var i = 0; i < aKnowledgeBases.size(); i++) {
             var kb = aKnowledgeBases.get(i);
             Set<KBHandle> candidates;
@@ -670,7 +691,7 @@ public class ConceptLinkingServiceImpl
                 }
             }
 
-            var ranked = rankCandidates(aQuery, aMention, candidates, aCas, aMentionBeginOffset);
+            var ranked = scoreCandidates(aQuery, aMention, candidates, aCas, aMentionBeginOffset);
             (isPrimary(kb, aPrimaryRepositoryId) ? primary : fallbacks).addAll(ranked);
         }
 
@@ -680,19 +701,23 @@ public class ConceptLinkingServiceImpl
         var reserved = Math.min(fallbacks.size(),
                 (int) Math.round(displayLimit * properties.getFallbackDisplayShare()));
 
-        var results = new LinkedHashMap<String, KBHandle>();
+        var selected = new LinkedHashMap<String, CandidateEntity>();
         primary.stream() //
                 .limit(Math.max(0, displayLimit - reserved)) //
-                .forEach(handle -> results.putIfAbsent(handle.getIdentifier(), handle));
-        fallbacks.forEach(handle -> results.putIfAbsent(handle.getIdentifier(), handle));
+                .forEach(c -> selected.putIfAbsent(c.getHandle().getIdentifier(), c));
+        var fallbackSlots = Math.max(0, displayLimit - selected.size());
+        fallbacks.stream() //
+                .filter(c -> !selected.containsKey(c.getHandle().getIdentifier())) //
+                .limit(fallbackSlots) //
+                .forEach(c -> selected.putIfAbsent(c.getHandle().getIdentifier(), c));
 
-        var rank = 1;
-        for (var handle : results.values()) {
-            handle.setRank(rank);
-            rank++;
-        }
+        // Rank the selected candidates together, so that a good fallback match is not listed
+        // below every primary one. The sort is stable and the primary's candidates come first,
+        // so on a tie the primary's candidate stays ahead.
+        var merged = new ArrayList<>(selected.values());
+        merged.sort(BaselineRankingStrategy.getInstance());
 
-        return List.copyOf(results.values());
+        return toRankedHandles(merged);
     }
 
     private static boolean isPrimary(KnowledgeBase aKB, String aPrimaryRepositoryId)
