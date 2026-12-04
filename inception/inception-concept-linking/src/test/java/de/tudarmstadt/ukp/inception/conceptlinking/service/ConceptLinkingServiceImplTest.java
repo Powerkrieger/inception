@@ -24,6 +24,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import java.io.File;
 import java.util.List;
+import java.util.stream.IntStream;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -128,26 +129,23 @@ public class ConceptLinkingServiceImplTest
     }
 
     @Test
-    public void thatFallbackCandidatesAreListedAfterPrimaryOnes() throws Exception
+    public void thatFallbackCandidatesAreRankedTogetherWithPrimaryOnes() throws Exception
     {
         var primary = localKnowledgeBase("primary", "data/molecules-primary.ttl");
         var fallback = localKnowledgeBase("fallback", "data/molecules-fallback.ttl");
 
         var handles = sut.getLinkingInstancesInKBScope(
                 List.of(primary.getRepositoryId(), fallback.getRepositoryId()), null, ANY_OBJECT,
-                "gluc", null, -1, null, project);
+                "glucose", null, -1, null, project);
 
-        // Each knowledge base's candidates are ranked on their own, the primary's come first
-        assertThat(handles.subList(0, 3)).extracting(KBHandle::getIdentifier)
-                .containsExactlyInAnyOrder( //
-                        "http://example.org/primary#glucose", //
-                        "http://example.org/primary#glucose-6-phosphate", //
-                        "http://example.org/primary#glucuronate");
-        assertThat(handles.subList(3, 5)).extracting(KBHandle::getIdentifier)
-                .containsExactlyInAnyOrder( //
-                        "http://example.org/fallback#glucose", //
-                        "http://example.org/fallback#glucosamine");
-        assertThat(handles).extracting(KBHandle::getRank).containsExactly(1, 2, 3, 4, 5);
+        // The fallback's exact match is ranked with the primary's, right after it (the primary
+        // wins the tie) and ahead of the primary's partial match - not after all of them
+        assertThat(handles).extracting(KBHandle::getIdentifier).containsExactly( //
+                "http://example.org/primary#glucose", //
+                "http://example.org/fallback#glucose", //
+                "http://example.org/primary#glucose-6-phosphate");
+        assertThat(handles).extracting(KBHandle::getRank).containsExactlyElementsOf(
+                IntStream.rangeClosed(1, handles.size()).boxed().toList());
     }
 
     @Test
@@ -169,10 +167,12 @@ public class ConceptLinkingServiceImplTest
                 "gluc", null, -1, null, project);
 
         // One of the two displayed slots goes to the best primary candidate, the other is kept
-        // for the fallback - without the reservation, the primary would fill both
-        assertThat(handles.subList(0, 2)).extracting(KBHandle::getIdentifier).satisfiesExactly( //
-                id -> assertThat(id).startsWith("http://example.org/primary#"),
-                id -> assertThat(id).startsWith("http://example.org/fallback#"));
+        // for the fallback - without the reservation, the primary would fill both. The two are
+        // ranked together, so either may come first.
+        assertThat(handles).hasSize(2);
+        assertThat(handles).extracting(KBHandle::getIdentifier) //
+                .anyMatch(id -> id.startsWith("http://example.org/primary#")) //
+                .anyMatch(id -> id.startsWith("http://example.org/fallback#"));
     }
 
     @Test
