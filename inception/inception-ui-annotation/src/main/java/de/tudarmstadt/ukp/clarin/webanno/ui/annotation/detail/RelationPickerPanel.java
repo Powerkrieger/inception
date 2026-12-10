@@ -535,18 +535,20 @@ public class RelationPickerPanel
 
     private void actionPreview(AjaxRequestTarget aTarget, String aVid)
     {
-        var picked = candidates.getObject().stream() //
-                .filter(c -> c.vid().equals(aVid)) //
-                .findFirst().orElse(null);
-        if (picked == null) {
-            return;
-        }
-
+        // Resolve the one previewed span directly instead of rebuilding the whole candidate list
+        // - previews fire repeatedly while moving through the list. It only scrolls, so a stale or
+        // bogus id from the client is simply ignored.
         try {
-            detailPanel().detailActionHandler().actionJump(aTarget, picked.begin(), picked.end());
+            var vid = VID.parse(aVid);
+            if (vid.isSynthetic() || vid.getId() == NONE) {
+                return;
+            }
+
+            var fs = selectAnnotationByAddr(detailPanel().detailCas(), vid.getId());
+            detailPanel().detailActionHandler().actionJump(aTarget, fs.getBegin(), fs.getEnd());
         }
         catch (Exception e) {
-            LOG.debug("Unable to preview relation candidate", e);
+            LOG.debug("Unable to preview relation candidate [{}]", aVid, e);
         }
     }
 
