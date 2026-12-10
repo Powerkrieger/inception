@@ -170,7 +170,17 @@ public class RelationPickerPanel
                                 .filter(c -> c.vid().equals(aId)) //
                                 .findFirst().orElse(null);
                     }
-                }, 8);
+                }, 8)
+        {
+            private static final long serialVersionUID = 1L;
+
+            @Override
+            protected CharSequence getDefaultChoice(String aSelectedValue)
+            {
+                // No "Choose One" entry - the list is navigated with the keyboard
+                return "";
+            }
+        };
         candidateList.setOutputMarkupId(true);
         form.add(candidateList);
 
@@ -641,9 +651,12 @@ public class RelationPickerPanel
                 });
               },
               focusFilter: function(id) {
-                var root = document.getElementById(id);
-                var filter = root && root.querySelector('.rp-filter');
-                if (filter) filter.focus();
+                // Deferred: Wicket restores the previously focused element after the update
+                setTimeout(function() {
+                  var root = document.getElementById(id);
+                  var filter = root && root.querySelector('.rp-filter');
+                  if (filter) filter.focus();
+                }, 150);
               }
             };
             """;
