@@ -40,10 +40,18 @@ $( document ).ready(function() {
   hideBusysign();
   initializeStickyDropdowns();
   if (typeof Wicket != 'undefined') {
-    Wicket.Event.subscribe('/ajax/call/beforeSend', function(attributes, jqXHR, settings) {
+    // Background activity heartbeats must not flash the busy indicator
+    var isHeartbeat = function(attributes) {
+      return attributes && typeof attributes.ch === 'string'
+        && attributes.ch.indexOf('activity-heartbeat') === 0;
+    };
+    // Wicket passes the jQuery event first, then the request attributes
+    Wicket.Event.subscribe('/ajax/call/beforeSend', function(jqEvent, attributes, jqXHR, settings) {
+      if (isHeartbeat(attributes)) return;
       showBusysign();
     });
-    Wicket.Event.subscribe('/ajax/call/complete', function(attributes, jqXHR, textStatus) {
+    Wicket.Event.subscribe('/ajax/call/complete', function(jqEvent, attributes, jqXHR, textStatus) {
+      if (isHeartbeat(attributes)) return;
       hideBusysign();
       initializeStickyDropdowns();
     });

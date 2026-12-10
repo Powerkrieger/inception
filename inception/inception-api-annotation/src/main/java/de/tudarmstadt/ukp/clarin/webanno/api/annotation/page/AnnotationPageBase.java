@@ -44,11 +44,13 @@ import de.tudarmstadt.ukp.inception.documents.api.DocumentService;
 import de.tudarmstadt.ukp.inception.project.api.ProjectService;
 import de.tudarmstadt.ukp.inception.rendering.editorstate.AnnotationException;
 import de.tudarmstadt.ukp.inception.rendering.editorstate.DiamContext;
+import de.tudarmstadt.ukp.inception.rendering.editorstate.DocumentEditor;
 import de.tudarmstadt.ukp.inception.rendering.editorstate.DocumentEditorManager;
 import de.tudarmstadt.ukp.inception.rendering.vmodel.VID;
 import de.tudarmstadt.ukp.inception.schema.api.AnnotationSchemaService;
 import de.tudarmstadt.ukp.inception.schema.api.adapter.TypeAdapter;
 import de.tudarmstadt.ukp.inception.support.uima.ICasUtil;
+import de.tudarmstadt.ukp.inception.ui.core.activity.UserActivityEvent;
 import jakarta.persistence.NoResultException;
 
 public abstract class AnnotationPageBase
@@ -148,6 +150,31 @@ public abstract class AnnotationPageBase
      * @return the editor manager of this page.
      */
     public abstract DocumentEditorManager getDocumentEditorManager();
+
+    @Override
+    public UserActivityEvent contributeUserActivity(UserActivityEvent aEvent)
+    {
+        var event = super.contributeUserActivity(aEvent);
+        try {
+            var editors = getDocumentEditorManager();
+            if (editors == null) {
+                return event;
+            }
+
+            var state = editors.getActiveEditor().map(DocumentEditor::getAnnotatorState);
+            if (state.isEmpty() || state.get().getDocument() == null) {
+                return event;
+            }
+
+            var dataOwner = state.get().getUser();
+            return event.withDocument(state.get().getDocument(),
+                    dataOwner != null ? dataOwner.getUsername() : null);
+        }
+        catch (RuntimeException e) {
+            // Never fail a heartbeat because the editor state cannot be resolved
+            return event;
+        }
+    }
 
     /**
      * Checks if all required features on all annotations are set. If a required feature value is

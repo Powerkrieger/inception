@@ -40,12 +40,14 @@ import de.tudarmstadt.ukp.clarin.webanno.security.UserDao;
 import de.tudarmstadt.ukp.clarin.webanno.security.model.User;
 import de.tudarmstadt.ukp.inception.project.api.ProjectService;
 import de.tudarmstadt.ukp.inception.ui.core.AccessDeniedPage;
+import de.tudarmstadt.ukp.inception.ui.core.activity.UserActivityContributor;
+import de.tudarmstadt.ukp.inception.ui.core.activity.UserActivityEvent;
 import de.tudarmstadt.ukp.inception.ui.core.config.DashboardProperties;
 import jakarta.persistence.NoResultException;
 
 public abstract class ProjectPageBase
     extends ApplicationPageBase
-    implements ProjectContext
+    implements ProjectContext, UserActivityContributor
 {
     private static final long serialVersionUID = -5616613971979378668L;
 
@@ -122,6 +124,18 @@ public abstract class ProjectPageBase
     public Project getProject()
     {
         return getProjectModel().getObject();
+    }
+
+    @Override
+    public UserActivityEvent contributeUserActivity(UserActivityEvent aEvent)
+    {
+        try {
+            return aEvent.withProject(getProjectModel().getObject());
+        }
+        catch (RuntimeException e) {
+            // Never fail a heartbeat because the project cannot be resolved
+            return aEvent;
+        }
     }
 
     public IModel<Project> getProjectModel()
