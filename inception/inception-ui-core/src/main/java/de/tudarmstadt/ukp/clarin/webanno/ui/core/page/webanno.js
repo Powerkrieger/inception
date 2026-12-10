@@ -45,11 +45,12 @@ $( document ).ready(function() {
       return attributes && typeof attributes.ch === 'string'
         && attributes.ch.indexOf('activity-heartbeat') === 0;
     };
-    Wicket.Event.subscribe('/ajax/call/beforeSend', function(attributes, jqXHR, settings) {
+    // Wicket passes the jQuery event first, then the request attributes
+    Wicket.Event.subscribe('/ajax/call/beforeSend', function(jqEvent, attributes, jqXHR, settings) {
       if (isHeartbeat(attributes)) return;
       showBusysign();
     });
-    Wicket.Event.subscribe('/ajax/call/complete', function(attributes, jqXHR, textStatus) {
+    Wicket.Event.subscribe('/ajax/call/complete', function(jqEvent, attributes, jqXHR, textStatus) {
       if (isHeartbeat(attributes)) return;
       hideBusysign();
       initializeStickyDropdowns();
