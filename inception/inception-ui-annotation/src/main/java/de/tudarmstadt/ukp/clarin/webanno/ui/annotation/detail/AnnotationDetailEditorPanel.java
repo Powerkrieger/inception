@@ -137,6 +137,7 @@ public class AnnotationDetailEditorPanel
     private final WebMarkupContainer buttonContainer;
     private final WebMarkupContainer navContainer;
     private final AttachedAnnotationListPanel relationListPanel;
+    private final RelationPickerPanel relationPickerPanel;
 
     // Components
     private final BootstrapModalDialog confirmationDialog;
@@ -188,6 +189,7 @@ public class AnnotationDetailEditorPanel
         queue(relationListPanel = new AttachedAnnotationListPanel("relationListContainer",
                 getModel()));
         relationListPanel.setOutputMarkupPlaceholderTag(true);
+        queue(relationPickerPanel = new RelationPickerPanel("relationPicker", getModel()));
 
         buttonContainer = new WebMarkupContainer("buttonContainer");
         buttonContainer.add(enabledWhen(this::isSelectedAnnotationEditable));
@@ -1158,6 +1160,14 @@ public class AnnotationDetailEditorPanel
     public FeatureEditorListPanel getFeatureEditorListPanel()
     {
         return featureEditorListPanel;
+    }
+
+    /**
+     * Re-render the editor the user is working in, e.g. after the panel changed its CAS.
+     */
+    void refreshActiveEditor(AjaxRequestTarget aTarget)
+    {
+        editorPage.getActiveEditor().ifPresent(editor -> editor.actionRefreshDocument(aTarget));
     }
 
     public void refresh(AjaxRequestTarget aTarget)

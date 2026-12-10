@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<!--
+  Licensed to the Technische Universität Darmstadt under one
+  or more contributor license agreements.  See the NOTICE file
+  distributed with this work for additional information
+  regarding copyright ownership.  The Technische Universität Darmstadt
+  licenses this file to you under the Apache License, Version 2.0 (the
+  "License"); you may not use this file except in compliance
+  with the License.
+
+  http://www.apache.org/licenses/LICENSE-2.0
+
+  Unless required by applicable law or agreed to in writing, software
+  distributed under the License is distributed on an "AS IS" BASIS,
+  WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+  See the License for the specific language governing permissions and
+  limitations under the License.
+-->
+<html xmlns:wicket="http://wicket.apache.org">
+<body>
+  <wicket:panel>
+    <form wicket:id="form" class="flex-content mb-2 relation-picker">
+      <div class="small text-muted mb-1">
+        <i class="fas fa-link"></i> Add relation
+      </div>
+      <select wicket:id="relationLayer" class="form-select form-select-sm mb-1" title="Relation layer"></select>
+      <div class="d-flex gap-1 mb-1">
+        <select wicket:id="label" class="form-select form-select-sm" title="Label"></select>
+        <select wicket:id="direction" class="form-select form-select-sm" title="Direction"></select>
+      </div>
+      <input type="search" class="form-control form-control-sm mb-1 rp-filter"
+        placeholder="Type to filter, ↓ to pick, Enter to add" autocomplete="off"/>
+      <select wicket:id="candidate" class="form-select form-select-sm mb-1 rp-list"
+        style="font-size: 0.8rem;" title="Other end of the relation"></select>
+      <button wicket:id="add" type="submit" class="btn btn-sm btn-primary w-100 rp-add">
+        <i class="fas fa-plus"></i> Add
+      </button>
+    </form>
+  </wicket:panel>
+</body>
+</html>
