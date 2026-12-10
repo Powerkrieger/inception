@@ -40,10 +40,17 @@ $( document ).ready(function() {
   hideBusysign();
   initializeStickyDropdowns();
   if (typeof Wicket != 'undefined') {
+    // Background activity heartbeats must not flash the busy indicator
+    var isHeartbeat = function(attributes) {
+      return attributes && typeof attributes.ch === 'string'
+        && attributes.ch.indexOf('activity-heartbeat') === 0;
+    };
     Wicket.Event.subscribe('/ajax/call/beforeSend', function(attributes, jqXHR, settings) {
+      if (isHeartbeat(attributes)) return;
       showBusysign();
     });
     Wicket.Event.subscribe('/ajax/call/complete', function(attributes, jqXHR, textStatus) {
+      if (isHeartbeat(attributes)) return;
       hideBusysign();
       initializeStickyDropdowns();
     });

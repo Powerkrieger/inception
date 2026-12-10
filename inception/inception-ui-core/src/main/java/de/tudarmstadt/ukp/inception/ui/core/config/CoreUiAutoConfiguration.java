@@ -26,14 +26,15 @@ import org.springframework.context.annotation.Configuration;
 import de.tudarmstadt.ukp.clarin.webanno.ui.core.footer.VersionFooterItem;
 import de.tudarmstadt.ukp.clarin.webanno.ui.core.footer.WarningsFooterItem;
 import de.tudarmstadt.ukp.inception.ui.core.about.AboutFooterItem;
+import de.tudarmstadt.ukp.inception.ui.core.activity.UserActivityHeartbeatPropertiesImpl;
 import de.tudarmstadt.ukp.inception.ui.core.darkmode.DarkModeMenuBarItemSupport;
 import de.tudarmstadt.ukp.inception.ui.core.darkmode.DarkModePropertiesImpl;
 import de.tudarmstadt.ukp.inception.ui.core.menubar.HelpMenuBarItemSupport;
 
 @Configuration
 @EnableConfigurationProperties({ DebugPropertiesImpl.class, DarkModePropertiesImpl.class,
-        ErrorPagePropertiesImpl.class, WarningsPropertiesImpl.class,
-        HeaderLinkPropertiesImpl.class })
+        ErrorPagePropertiesImpl.class, WarningsPropertiesImpl.class, HeaderLinkPropertiesImpl.class,
+        UserActivityHeartbeatPropertiesImpl.class })
 public class CoreUiAutoConfiguration
 {
     @ConditionalOnMissingBean(value = VersionFooterItem.class)

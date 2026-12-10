@@ -53,6 +53,7 @@ import de.tudarmstadt.ukp.inception.support.interceptors.GlobalInterceptorsRegis
 import de.tudarmstadt.ukp.inception.support.wicket.PreserveScrollBehavior;
 import de.tudarmstadt.ukp.inception.ui.core.darkmode.DarkModeWrapper;
 import jakarta.servlet.http.HttpServletRequest;
+import de.tudarmstadt.ukp.inception.ui.core.activity.UserActivityHeartbeatBehavior;
 
 public abstract class ApplicationPageBase
     extends WebPage
@@ -101,6 +102,8 @@ public abstract class ApplicationPageBase
         }
 
         add(new PreserveScrollBehavior());
+
+        add(new UserActivityHeartbeatBehavior());
 
         add(body = new DarkModeWrapper("body"));
 
