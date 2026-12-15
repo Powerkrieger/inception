@@ -23,18 +23,23 @@ import static java.nio.charset.StandardCharsets.UTF_8;
 import static org.apache.commons.lang3.StringUtils.stripEnd;
 import static org.springframework.http.HttpHeaders.LOCATION;
 import static org.springframework.http.HttpStatus.FOUND;
+import static org.springframework.http.HttpStatus.SEE_OTHER;
 import static org.springframework.http.HttpStatus.UNAUTHORIZED;
 
 import java.util.regex.Pattern;
 
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.security.web.authentication.logout.SecurityContextLogoutHandler;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.util.UriUtils;
 
 import de.tudarmstadt.ukp.clarin.webanno.security.UserDao;
 import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
 
 /**
  * Lets other web applications behind the same reverse proxy reuse the login of this application.
@@ -45,6 +50,8 @@ public class ForwardAuthController
     public static final String FORWARD_AUTH_API_URL = BASE_API_URL + "/forward-auth";
     public static final String WHOAMI_URL = FORWARD_AUTH_API_URL + "/whoami";
     public static final String LOGIN_URL = BASE_URL + "/forward-auth/login";
+
+    public static final String LOGOUT_URL = BASE_URL + "/forward-auth/logout";
 
     public static final String HEADER_USER = "X-Inception-User";
     public static final String PARAM_RETURN = "return";
@@ -97,10 +104,30 @@ public class ForwardAuthController
     {
         // Set the header directly so it remains relative to the host which the browser used
         return ResponseEntity.status(FOUND) //
-                .header(LOCATION,
-                        isAllowedReturnUrl(aReturnUrl) ? aReturnUrl
-                                : aRequest.getContextPath() + "/") //
+                .header(LOCATION, returnUrlOrHome(aReturnUrl, aRequest)) //
                 .build();
+    }
+
+    /**
+     * Other applications can send a form here to log the user out. This ends the session, so the
+     * user is logged out of this application and of all others which reuse its login.
+     */
+    @PostMapping(LOGOUT_URL)
+    public ResponseEntity<Void> logout(
+            @RequestParam(name = PARAM_RETURN, required = false) String aReturnUrl,
+            HttpServletRequest aRequest, HttpServletResponse aResponse)
+    {
+        new SecurityContextLogoutHandler().logout(aRequest, aResponse,
+                SecurityContextHolder.getContext().getAuthentication());
+
+        return ResponseEntity.status(SEE_OTHER) //
+                .header(LOCATION, returnUrlOrHome(aReturnUrl, aRequest)) //
+                .build();
+    }
+
+    private String returnUrlOrHome(String aReturnUrl, HttpServletRequest aRequest)
+    {
+        return isAllowedReturnUrl(aReturnUrl) ? aReturnUrl : aRequest.getContextPath() + "/";
     }
 
     boolean isAllowedReturnUrl(String aUrl)

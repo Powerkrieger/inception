@@ -53,6 +53,7 @@ public class InceptionForwardAuthIntegrationTest
     private static final String PASSWORD = "correct-horse-battery";
     private static final String WHOAMI = "/ui/api/forward-auth/whoami";
     private static final String LOGIN = "/ui/forward-auth/login";
+    private static final String LOGOUT = "/ui/forward-auth/logout";
     private static final String HEADER_USER = "X-Inception-User";
 
     static @TempDir Path appHome;
@@ -155,6 +156,23 @@ public class InceptionForwardAuthIntegrationTest
         assertThat(target.getPath()).isEqualTo(LOGIN);
         assertThat(location(client.send(page(target).GET().build(), ofString())))
                 .isEqualTo("/viewer/");
+    }
+
+    @Test
+    void thatUserCanLogOut() throws Exception
+    {
+        login(LOGIN + "?return=/viewer/");
+        assertThat(get(WHOAMI).statusCode()).isEqualTo(204);
+
+        // Merely opening the address (e.g. through a link or image) does not log out
+        get(LOGOUT + "?return=/viewer/");
+        assertThat(get(WHOAMI).statusCode()).isEqualTo(204);
+
+        var response = client.send(page(URI.create(baseUrl + LOGOUT + "?return=/viewer/"))
+                .POST(BodyPublishers.noBody()).build(), ofString());
+        assertThat(response.statusCode()).isEqualTo(303);
+        assertThat(location(response)).isEqualTo("/viewer/");
+        assertThat(get(WHOAMI).statusCode()).isEqualTo(401);
     }
 
     @Test

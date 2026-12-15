@@ -40,13 +40,16 @@ If you run other web applications next to {product-name} behind the same reverse
 
 |===
 
-{product-name} then offers two addresses:
+{product-name} then offers three addresses:
 
 * `/ui/api/forward-auth/whoami` for the reverse proxy. If the user is logged in, it answers with status `204` and the
   username in the `X-Inception-User` header. The username is percent-encoded (UTF-8), so `jürgen` becomes `j%C3%BCrgen`.
   Otherwise it answers with status `401`. Users who have been disabled or deleted are refused as well.
 * `/ui/forward-auth/login?return=/viewer/` for the browser. It leads users through the login and then back to the given
   path. If the path is not covered by `security.forward-auth.return-paths`, they end up in {product-name} instead.
+* `/ui/forward-auth/logout?return=/viewer/` for a logout button in the other application. It must be called with `POST`,
+  e.g. `<form method="post" action="...">`. It logs the user out of {product-name} as well as of all applications which
+  reuse its login.
 
 If {product-name} runs under a context path such as `/inception`, browsers by default send the session cookie only to
 addresses below that path. To make it available to the other applications, also set:
