@@ -139,6 +139,25 @@ public class InceptionForwardAuthIntegrationTest
     }
 
     @Test
+    void thatUserComesBackAfterMistypingPassword() throws Exception
+    {
+        var loginUrl = openLoginPage(LOGIN + "?return=/viewer/");
+
+        var response = submitLoginForm(loginUrl, "wrong");
+        assertThat(get(WHOAMI).statusCode()).isEqualTo(401);
+        if (response.statusCode() == 302) {
+            loginUrl = loginUrl.resolve(location(response));
+        }
+
+        response = submitLoginForm(loginUrl, PASSWORD);
+        assertThat(response.statusCode()).isEqualTo(302);
+        var target = URI.create(baseUrl).resolve(location(response));
+        assertThat(target.getPath()).isEqualTo(LOGIN);
+        assertThat(location(client.send(page(target).GET().build(), ofString())))
+                .isEqualTo("/viewer/");
+    }
+
+    @Test
     void thatUserIsNotSentToAnotherHostAfterLogin() throws Exception
     {
         assertThat(location(login(LOGIN + "?return=//evil.example/viewer/"))).isEqualTo("/");
@@ -166,22 +185,35 @@ public class InceptionForwardAuthIntegrationTest
 
     /**
      * Opens the given protected page, fills in the login page to which this leads, and follows the
-     * redirects up to the point where the protected page answers.
+     * redirect back to the protected page.
      */
     private HttpResponse<String> login(String aUrl) throws Exception
+    {
+        var response = submitLoginForm(openLoginPage(aUrl), PASSWORD);
+        assertThat(response.statusCode()).isEqualTo(302);
+        var target = URI.create(baseUrl).resolve(location(response));
+        assertThat(target.getPath()).isEqualTo(LOGIN);
+        return client.send(page(target).GET().build(), ofString());
+    }
+
+    private URI openLoginPage(String aUrl) throws Exception
     {
         var response = get(aUrl);
         assertThat(response.statusCode()).isEqualTo(302);
         assertThat(location(response)).contains("/login.html");
-        var loginUrl = URI.create(baseUrl).resolve(location(response));
-        var page = client.send(page(loginUrl).GET().build(), ofString());
+        return URI.create(baseUrl).resolve(location(response));
+    }
+
+    private HttpResponse<String> submitLoginForm(URI aLoginUrl, String aPassword) throws Exception
+    {
+        var page = client.send(page(aLoginUrl).GET().build(), ofString());
         assertThat(page.statusCode()).isEqualTo(200);
 
         var form = Pattern
                 .compile("<form[^>]*action=\"([^\"]+)\"[^>]*>(.*?)</form>", Pattern.DOTALL)
                 .matcher(page.body());
         assertThat(form.find()).isTrue();
-        var fields = new StringBuilder("username=" + USER + "&password=" + PASSWORD);
+        var fields = new StringBuilder("username=" + USER + "&password=" + aPassword);
         var hidden = Pattern
                 .compile("<input type=\"hidden\" name=\"([^\"]+)\"[^>]*value=\"([^\"]*)\"")
                 .matcher(form.group(2));
@@ -190,14 +222,10 @@ public class InceptionForwardAuthIntegrationTest
                     "&" + encode(hidden.group(1), UTF_8) + "=" + encode(hidden.group(2), UTF_8));
         }
 
-        response = client.send(page(loginUrl.resolve(form.group(1).replace("&amp;", "&")))
-                .header("Content-Type", "application/x-www-form-urlencoded")
+        return client.send(page(aLoginUrl.resolve(form.group(1).replace("&amp;", "&"))) //
+                .header("Content-Type", "application/x-www-form-urlencoded") //
                 .header("Origin", baseUrl) //
                 .POST(BodyPublishers.ofString(fields.toString())).build(), ofString());
-        assertThat(response.statusCode()).isEqualTo(302);
-        var target = URI.create(baseUrl).resolve(location(response));
-        assertThat(target.getPath()).isEqualTo(LOGIN);
-        return client.send(page(target).GET().build(), ofString());
     }
 
     private HttpResponse<String> get(String aUrl) throws Exception
