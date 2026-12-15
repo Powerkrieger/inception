@@ -67,6 +67,8 @@ include::{include-dir}security-authentication-oauth2.adoc[leveloffset=+1]
 
 include::{include-dir}security-authentication-saml2.adoc[leveloffset=+1]
 
+include::{include-dir}security-authentication-forward-auth.adoc[leveloffset=+1]
+
 include::{include-dir}security-authentication-auto-login.adoc[leveloffset=+1]
 
 include::{include-dir}security-authentication-preauth.adoc[leveloffset=+1]
