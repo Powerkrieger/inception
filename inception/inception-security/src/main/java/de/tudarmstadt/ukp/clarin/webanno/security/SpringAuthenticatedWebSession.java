@@ -101,18 +101,20 @@ public class SpringAuthenticatedWebSession
     public boolean authenticate(String username, String password)
     {
         try {
+            var authentication = authenticationConfigurationHolder.getAuthenticationConfiguration()
+                    .getAuthenticationManager()
+                    .authenticate(new UsernamePasswordAuthenticationToken(username, password));
+
             Request request = RequestCycle.get().getRequest();
             if (request instanceof ServletWebRequest) {
                 var containerRequest = ((ServletWebRequest) request).getContainerRequest();
 
-                // Kill current session and create a new one
+                // Kill current session and create a new one - but only after a successful login.
+                // Otherwise, a mistyped password would also discard the saved request and the
+                // user would not get back to the page they wanted to access.
                 containerRequest.getSession().invalidate();
                 containerRequest.getSession(true);
             }
-
-            var authentication = authenticationConfigurationHolder.getAuthenticationConfiguration()
-                    .getAuthenticationManager()
-                    .authenticate(new UsernamePasswordAuthenticationToken(username, password));
 
             springSecuritySignIn(authentication);
 

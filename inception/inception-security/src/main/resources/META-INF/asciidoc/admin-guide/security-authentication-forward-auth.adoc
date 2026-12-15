@@ -1,0 +1,100 @@
+// Licensed to the Technische Universität Darmstadt under one
+// or more contributor license agreements.  See the NOTICE file
+// distributed with this work for additional information
+// regarding copyright ownership.  The Technische Universität Darmstadt
+// licenses this file to you under the Apache License, Version 2.0 (the
+// "License"); you may not use this file except in compliance
+// with the License.
+//
+// http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+
+[[sect_security_forward_auth]]
+= Sharing the login with other applications
+
+If you run other web applications next to {product-name} behind the same reverse proxy, they can reuse the
+{product-name} login. For each request to such an application, the reverse proxy first asks {product-name} who the user is
+(this is often called _forward auth_) and then passes the username on to the application.
+
+[cols="4*", options="header"]
+|===
+| Setting
+| Description
+| Default
+| Example
+
+| `security.forward-auth.enabled`
+| Allow the reverse proxy to check whether a request comes from a logged-in user
+| `false`
+| `true`
+
+| `security.forward-auth.return-paths`
+| Paths on the same host to which users may be sent back after logging in. Each path includes everything below it.
+| _<none>_
+| `/viewer/,/chooser/`
+
+|===
+
+{product-name} then offers three addresses:
+
+* `/ui/api/forward-auth/whoami` for the reverse proxy. If the user is logged in, it answers with status `204` and the
+  username in the `X-Inception-User` header. The username is percent-encoded (UTF-8), so `jürgen` becomes `j%C3%BCrgen`.
+  Otherwise it answers with status `401`. Users who have been disabled or deleted are refused as well.
+* `/ui/forward-auth/login?return=/viewer/` for the browser. It leads users through the login and then back to the given
+  path. If the path is not covered by `security.forward-auth.return-paths`, they end up in {product-name} instead.
+* `/ui/forward-auth/logout?return=/viewer/` for a logout button in the other application. It must be called with `POST`,
+  e.g. `<form method="post" action="...">`. It logs the user out of {product-name} as well as of all applications which
+  reuse its login.
+
+If {product-name} runs under a context path such as `/inception`, browsers by default send the session cookie only to
+addresses below that path. To make it available to the other applications, also set:
+
+----
+server.servlet.session.cookie.path=/
+----
+
+This signs out all users once.
+
+== Example: Caddy
+
+This example assumes that {product-name} runs under the context path `/inception` and the other application on port 9000.
+
+----
+handle_path /viewer/* {
+    # "route" keeps the order below; otherwise Caddy would remove the header after forward_auth set it
+    route {
+        # Never trust a username sent by the browser
+        request_header -X-Inception-User
+
+        forward_auth 127.0.0.1:8080 {
+            uri /inception/ui/api/forward-auth/whoami
+            copy_headers X-Inception-User
+
+            @anonymous status 401
+            handle_response @anonymous {
+                redir * /inception/ui/forward-auth/login?return={http.request.orig_uri.path}
+            }
+        }
+
+        reverse_proxy 127.0.0.1:9000 {
+            # The other application does not need the session of the user
+            header_up -Cookie
+        }
+    }
+}
+----
+
+IMPORTANT: The other application must only be reachable through the reverse proxy. Anybody who can access it directly
+           can claim to be any user by sending the `X-Inception-User` header. If the application needs cookies of its
+           own, remove only the {product-name} session cookie instead of all cookies.
+
+IMPORTANT: The other application must refuse requests without the `X-Inception-User` header. While {product-name} is
+           starting, it answers all requests with a loading page, which the reverse proxy takes for a successful check.
+
+NOTE: Using the other application keeps the {product-name} session alive. All logged-in users have access to the other
+      application, regardless of their projects.
